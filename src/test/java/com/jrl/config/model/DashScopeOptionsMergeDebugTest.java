@@ -2,34 +2,37 @@ package com.jrl.config.model;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.model.ModelOptionsUtils;
+import org.springframework.ai.chat.prompt.ChatOptions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 锁定 Spring AI Alibaba 的 options 合并行为。
+ * 锁定 DashScopeChatOptions 在 Spring AI 2.x 下的不可变/合并行为。
  *
- * <p>识花曾因 SDK 在 merge 时丢失 multiModel 而错误走文本端点（DashScope 报 url error）。
- * 本测试确认：只要 options 是 DashScopeChatOptions 且 multiModel=true，
- * copyToTarget 与 merge(src, default) 都会保留该标志——这也是「识花改用直连客户端」决策的依据：
- * 与其依赖 SDK 内部合并语义，不如直连多模态端点彻底规避。</p>
+ * <p>识花曾因选项在合并时丢失 multiModel 而错误走文本端点（DashScope 报 url error）。
+ * Spring AI 2.x 起 Options 不可变，ChatClient 要求传入 Builder（本项目调用处为
+ * {@code chatOptions(...).mutate()}）。本测试确认：multiModel=true 在经过 mutate() 往返
+ * 以及"请求选项合并到默认选项"之后仍然保留。</p>
  */
 class DashScopeOptionsMergeDebugTest {
 
     @Test
-    void multiModelSurvivesCopyAndMerge() {
+    void multiModelSurvivesMutateAndMerge() {
         DashScopeChatOptions request = DashScopeChatOptions.builder()
-                .withModel("qwen3-vl-plus").withMultiModel(true).build();
-        DashScopeChatOptions defaults = DashScopeChatOptions.builder()
-                .withModel("qwen-plus").withMultiModel(false).build();
+                .model("qwen3-vl-plus").multiModel(true).build();
 
-        DashScopeChatOptions copied = ModelOptionsUtils.copyToTarget(
-                request, DashScopeChatOptions.class, DashScopeChatOptions.class);
-        assertTrue(copied.getMultiModel(), "copyToTarget 应保留 multiModel=true");
+        // 1) mutate() 往返：ChatClient.options(options.mutate()) 依赖这条路径
+        ChatOptions mutated = request.mutate().build();
+        assertTrue(((DashScopeChatOptions) mutated).getMultiModel(), "mutate() 应保留 multiModel=true");
+        assertEquals("qwen3-vl-plus", mutated.getModel());
 
-        DashScopeChatOptions merged = ModelOptionsUtils.merge(copied, defaults, DashScopeChatOptions.class);
-        assertTrue(merged.getMultiModel(), "merge(请求, 默认) 应以请求值为准，保留 multiModel=true");
+        // 2) 合并：请求选项（multiModel=true）叠加到默认选项（multiModel=false）之上，以请求为准
+        DashScopeChatOptions merged = (DashScopeChatOptions) DashScopeChatOptions.builder()
+                .multiModel(false)
+                .combineWith(request.mutate())
+                .build();
+        assertTrue(merged.getMultiModel(), "合并后应保留请求的 multiModel=true");
         assertEquals("qwen3-vl-plus", merged.getModel());
     }
 }

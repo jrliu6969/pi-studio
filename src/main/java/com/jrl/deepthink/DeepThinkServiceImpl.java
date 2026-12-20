@@ -537,7 +537,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             String out = chatClient.prompt()
                     .system(system)
                     .user(user)
-                    .options(optionsFactory.chatOptions(null, temperature))
+                    .options(optionsFactory.chatOptions(null, temperature).mutate())
                     .call()
                     .content();
             if (usageMeter != null) {

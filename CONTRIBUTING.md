@@ -5,7 +5,7 @@
 ## 开发环境
 
 - JDK 21（LTS）、Maven 3.6+
-- 可选 Qdrant（`docker run -d -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.13.4`）
+- 可选 Qdrant（`docker run -d -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3`）
 - 环境变量 `DASHSCOPE_API_KEY`（默认供应商）
 
 ## 提交流程

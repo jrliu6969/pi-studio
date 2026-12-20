@@ -18,6 +18,7 @@ import com.jrl.util.TenantValidator;
 import io.qdrant.client.ConditionFactory;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.grpc.JsonWithInt;
+import io.qdrant.client.grpc.Common;
 import io.qdrant.client.grpc.Points;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -170,7 +171,7 @@ public class Rag2ServiceImpl implements Rag2Service {
             answer = answerClient.prompt()
                     .system(ANSWER_SYSTEM)
                     .user(userText)
-                    .options(optionsFactory.chatOptions(null, 0.5))
+                    .options(optionsFactory.chatOptions(null, 0.5).mutate())
                     .call().content();
             if (usageMeter != null) {
                 usageMeter.recordChat("rag2", question, true);
@@ -224,7 +225,7 @@ public class Rag2ServiceImpl implements Rag2Service {
             Flux<StreamResponse> textFlux = answerClient.prompt()
                     .system(ANSWER_SYSTEM)
                     .user(userText)
-                    .options(optionsFactory.chatOptions(null, 0.5))
+                    .options(optionsFactory.chatOptions(null, 0.5).mutate())
                     .stream()
                     .content()
                     .filter(chunk -> chunk != null && !chunk.isEmpty())
@@ -406,7 +407,7 @@ public class Rag2ServiceImpl implements Rag2Service {
         long timeoutSeconds = Math.max(1, reindexTimeoutSeconds);
         long deadline = System.currentTimeMillis() + timeoutSeconds * 1000L;
         List<Document> out = new ArrayList<>();
-        Points.PointId offset = null;
+        Common.PointId offset = null;
         while (true) {
             long remainingMs = deadline - System.currentTimeMillis();
             if (remainingMs <= 0) {
@@ -417,7 +418,7 @@ public class Rag2ServiceImpl implements Rag2Service {
                     .setLimit(256)
                     .setWithPayload(Points.WithPayloadSelector.newBuilder().setEnable(true).build());
             if (!tenant.isEmpty()) {
-                builder.setFilter(Points.Filter.newBuilder()
+                builder.setFilter(Common.Filter.newBuilder()
                         .addMust(ConditionFactory.matchKeyword("organId", tenant)).build());
             }
             if (offset != null) {

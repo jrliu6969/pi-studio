@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### 变更（依赖与平台升级）
+
+- 升级 Spring Boot `3.4.5 → 4.2.1`（脱离 EOL，官方开源支持至 2027-12）、Spring AI `1.0.0 → 2.1.1`、Spring AI Alibaba `1.0.0.2 → 2.1.0.1`，继续基于 JDK 21 LTS。
+- 适配 Spring AI 2.x：各供应商 Options 改用标准 builder 方法（`model/temperature/maxTokens`）；`ChatClient.options()` 传入 Builder；`OllamaOptions` → `OllamaChatOptions`；`spring-ai-advisors-vector-store` → `spring-ai-vector-store-advisor`；配置属性去掉 `.options` 中间层；`TokenTextSplitter` 改用 builder。
+- 适配 Spring Boot 4 / Spring Framework 7：自定义重试迁移到内置 `org.springframework.core.retry.RetryTemplate`（`maxRetries(0)` 仍为单次调用不重试）；Actuator Health 改用 `org.springframework.boot.health.contributor`；`ResponseErrorHandler`、`EnvironmentPostProcessor` 新签名；测试改用 `spring-boot-starter-webmvc-test` 的 `AutoConfigureMockMvc`。
+- 依赖兼容处理：引入 `spring-boot-jackson2` 保留 Jackson 2 `ObjectMapper` Bean；`springdoc-openapi 2.8.5 → 3.3.0`；将 `swagger-annotations / swagger-models` 对齐到 `3.0.0`，修复 `/v3/api-docs` 报 `Schema.$dynamicRef()` 缺失；`RoutingEmbeddingModel` 补 `@Primary` 解决多 `EmbeddingModel` 注入歧义。
+- Docker Compose 与文档中的 Qdrant 镜像升级为 `v1.18.3`，与 Spring AI 2.1 内置 Qdrant 客户端 1.18.0 保持版本兼容。
+- 验证：300 个单元测试全部通过（1 跳过）；实测应用启动、`/flower/health`、`/actuator/health`、`/v3/api-docs`（57 个接口）与 Swagger UI 均正常。
+
 ## [1.0.0] - 2026-12-20
 
 首个公开版本。
@@ -23,4 +32,4 @@
 
 ### 版本说明
 
-- 默认目标运行时为 JDK 21（LTS）；构建基线 Spring Boot 3.4.5 / Spring AI 1.0.0 / Spring AI Alibaba 1.0.0.2，升级至受支持版本的计划见 README 常见问题。
+- 默认目标运行时为 JDK 21（LTS）；v1.0.0 构建基线为 Spring Boot 3.4.5 / Spring AI 1.0.0 / Spring AI Alibaba 1.0.0.2，已在 Unreleased 中升级为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1。

@@ -49,8 +49,8 @@
 
 ## 6. 接口目录（C4 降级方案）
 
-- `GET /api-docs` 返回结构化接口清单（按标签分组），前端"接口文档"面板据此渲染。
-- 原计划引入 springdoc-openapi，但离线环境无法拉取依赖、且与 Spring AI 1.0 存在兼容风险，故降级为零依赖的 JSON 目录，保证构建始终可用。
+- `GET /api-docs` 返回结构化接口清单（按标签分组），前端"接口文档"面板据此渲染，不依赖 Swagger 可用性。
+- 同时集成 springdoc-openapi 3.x 提供 `/swagger-ui.html` 与 `/v3/api-docs` 在线调试（需在依赖管理中对齐 swagger-annotations 3.0.0，否则旧版注解会覆盖导致文档接口 500）。
 
 ## 7. Docker / CI（C1/C2/C3）
 

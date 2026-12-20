@@ -2,8 +2,8 @@ package com.jrl.config.observability;
 
 import com.jrl.config.model.ModelRouterProperties;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,10 +21,10 @@ public class DashScopeHealthIndicator implements HealthIndicator {
     @Value("${spring.ai.dashscope.api-key:}")
     private String apiKey;
 
-    @Value("${spring.ai.dashscope.chat.options.model:}")
+    @Value("${spring.ai.dashscope.chat.model:}")
     private String chatModel;
 
-    @Value("${spring.ai.dashscope.embedding.options.model:}")
+    @Value("${spring.ai.dashscope.embedding.model:}")
     private String embeddingModel;
 
     public DashScopeHealthIndicator(ModelRouterProperties routerProperties) {

@@ -4,7 +4,7 @@ import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.ai.ollama.api.OllamaOptions;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.ai.openai.OpenAiChatOptions;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -65,7 +65,7 @@ class ModelOptionsFactoryTest {
     @DisplayName("Ollama chatOptions：类型正确、温度透传")
     void ollama_chat() {
         ChatOptions o = factoryFor("ollama").chatOptions("llama3", 0.2);
-        assertInstanceOf(OllamaOptions.class, o);
+        assertInstanceOf(OllamaChatOptions.class, o);
         assertEquals("llama3", o.getModel());
         assertEquals(0.2, o.getTemperature());
     }
@@ -106,7 +106,7 @@ class ModelOptionsFactoryTest {
     @DisplayName("Ollama visionOptions：类型正确")
     void ollama_vision() {
         ChatOptions o = factoryFor("ollama").visionOptions("anything", 0.1, 200);
-        assertInstanceOf(OllamaOptions.class, o);
+        assertInstanceOf(OllamaChatOptions.class, o);
         assertEquals(0.1, o.getTemperature());
     }
 

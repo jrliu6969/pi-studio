@@ -43,7 +43,7 @@ public class RagQaServiceImpl implements RagQaService {
         try {
             String answer = chatClient.prompt()
                     .user(question)
-                    .options(optionsFactory.chatOptions(null, 0.5))
+                    .options(optionsFactory.chatOptions(null, 0.5).mutate())
                     .call()
                     .content();
             if (usageMeter != null) {
@@ -73,7 +73,7 @@ public class RagQaServiceImpl implements RagQaService {
                             QuestionAnswerAdvisor.FILTER_EXPRESSION,
                             "organId == '" + tenant + "'"
                     ))
-                    .options(optionsFactory.chatOptions(null, 0.5))
+                    .options(optionsFactory.chatOptions(null, 0.5).mutate())
                     .call()
                     .content();
             if (usageMeter != null) {

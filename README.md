@@ -8,7 +8,7 @@
 对话式 · 流式回答 · 引用溯源 · 资料分类 · 深度思考 · 拍照识别
 
 [![Java 21](docs/images/badges/java.svg)](pom.xml)
-[![Spring Boot 3.4](docs/images/badges/spring-boot.svg)](pom.xml)
+[![Spring Boot 4.2](docs/images/badges/spring-boot.svg)](pom.xml)
 [![License MIT](docs/images/badges/license.svg)](LICENSE)
 [![Self-hosted](docs/images/badges/self-hosted.svg)](#快速开始)
 [![中文文档](docs/images/badges/chinese.svg)](#文档导航)
@@ -67,7 +67,7 @@ docker compose up -d --build
 
 ```bash
 # 1) 可选：Qdrant（查资料 / 知识库需要；不启动也能用「直接回答」）
-docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.13.4
+docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3
 
 # 2) 启动应用（.env 会被自动读取）
 export JAVA_HOME=/path/to/jdk-21
@@ -233,8 +233,8 @@ A：请访问 `http://localhost:8080/swagger-ui.html`。`63342` 是 IntelliJ IDE
 **Q：想接入自己的业务资料（制度、手册、课程等）需要改代码吗？**  
 A：不需要。把资料按分类上传到知识库，在问答时勾选对应「资料范围」即可；再把自己的典型问题替换进评测集，就能量化回答质量。完整清单见 [docs/DOMAIN_PACK.md](docs/DOMAIN_PACK.md)，实操记录见 [docs/PMP_KB_GUIDE.md](docs/PMP_KB_GUIDE.md)。
 
-**Q：为什么依赖版本还是 Spring Boot 3.4 / Spring AI 1.0？**  
-A：v1.0.0 的功能与全部测试在此基线上完成，升级到受支持的新版本已列入路线图；当前基线不再接收官方安全补丁，生产使用前请自行评估，或等待下个版本。依赖更新由 Dependabot 持续跟踪。
+**Q：项目使用的 Spring Boot / Spring AI 是什么版本？**  
+A：当前构建基线为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1（JDK 21 LTS），均处于官方开源支持期内；v1.0.0 曾基于已停止维护的 Spring Boot 3.4。补丁与小版本更新由 Dependabot 持续跟踪，跨主版本升级手动评估。
 
 **Q：会泄露我的 Key 或数据库密码吗？**  
 A：密钥只从环境变量或本地 `.env` 读取；`.env` 已被 `.gitignore` 忽略；日志、健康检查与只读就绪接口只返回“是否已配置”，不返回密钥内容。
@@ -252,7 +252,7 @@ A：密钥只从环境变量或本地 `.env` 读取；`.env` 已被 `.gitignore`
 - [x] MySQL / 本地内存双存储与启动提醒
 - [x] 发布前安全收口（CORS 白名单、严格模式、路径读取关闭、代理头信任开关）
 - [x] 垂直领域资料包接入模板与 PMP 知识库实操示例
-- [ ] 升级 Spring Boot / Spring AI 至仍受支持的版本
+- [x] 升级 Spring Boot / Spring AI 至仍受支持的版本（Spring Boot 4.2 / Spring AI 2.1）
 - [ ] 演示视频与更多场景截图
 
 ## 参与贡献

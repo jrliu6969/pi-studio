@@ -142,35 +142,29 @@ spring:
       # 若当前供应商是 dashscope 但 Key 未设，调用时会返回清晰的 401 提示（而非启动崩溃）。
       api-key: ${DASHSCOPE_API_KEY:sk-placeholder-not-configured}
       # Rerank 由 starter 自动装配，默认 gte-rerank 已下线；显式切到已验证可用的 v2。
+      # Spring AI 2.x 起属性不再使用 .options.* 中间层（旧写法仅作弃用兼容保留）
       rerank:
-        options:
-          model: ${RAG2_RERANK_MODEL:gte-rerank-v2}
+        model: ${RAG2_RERANK_MODEL:gte-rerank-v2}
       chat:
-        options:
-          model: qwen-plus
-          temperature: 0.5
+        model: qwen-plus
+        temperature: 0.5
       embedding:
-        options:
-          model: ${AI_EMBEDDING_MODEL:text-embedding-v3}
+        model: ${AI_EMBEDDING_MODEL:text-embedding-v3}
     # OpenAI 兼容端点：切到 openai 时填 api-key 与 base-url（如 DeepSeek: https://api.deepseek.com）
     openai:
       api-key: ${OPENAI_API_KEY:sk-placeholder}
       base-url: ${OPENAI_BASE_URL:https://api.openai.com}
       chat:
-        options:
-          model: ${AI_CHAT_MODEL:gpt-4o-mini}
+        model: ${AI_CHAT_MODEL:gpt-4o-mini}
       embedding:
-        options:
-          model: text-embedding-3-small
+        model: text-embedding-3-small
     # Ollama 本地模型：切到 ollama 时确保本机已拉取对应模型
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        options:
-          model: ${AI_CHAT_MODEL:qwen2.5}
+        model: ${AI_CHAT_MODEL:qwen2.5}
       embedding:
-        options:
-          model: nomic-embed-text
+        model: nomic-embed-text
     vectorstore:
       qdrant:
         # 连接参数外置，方便在不同环境切换；未设置时回退到原默认值

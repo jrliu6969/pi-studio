@@ -161,7 +161,7 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
             spec = spec.advisors(a -> a.param(FILTER_PARAM, filter));
         }
 
-        return spec.options(optionsFactory.chatOptions(null, 0.5));
+        return spec.options(optionsFactory.chatOptions(null, 0.5).mutate());
     }
 
     /**
@@ -444,7 +444,7 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
         }
 
         org.springframework.ai.transformer.splitter.TokenTextSplitter splitter =
-                new org.springframework.ai.transformer.splitter.TokenTextSplitter();
+                org.springframework.ai.transformer.splitter.TokenTextSplitter.builder().build();
         List<Document> splitDocuments = splitter.apply(documents);
 
         if (splitDocuments.isEmpty()) {

@@ -75,7 +75,7 @@ public class AgentServiceImpl implements AgentService {
             ChatOptions options = optionsFactory.chatOptions(null, properties.getTemperature());
             String answer = chatClient.prompt()
                     .messages(messages)
-                    .options(options)
+                    .options(options.mutate())
                     .call()
                     .content();
             if (answer == null || answer.isBlank()) {
@@ -110,7 +110,7 @@ public class AgentServiceImpl implements AgentService {
                 new java.util.concurrent.atomic.AtomicBoolean(false);
         return chatClient.prompt()
                 .messages(messages)
-                .options(options)
+                .options(options.mutate())
                 .stream()
                 .content()
                 .doOnNext(chunk -> { /* 逐块输出，无需处理 */ })

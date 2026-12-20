@@ -8,7 +8,7 @@ Open-source, self-hostable AI Q&A and knowledge-base workbench
 Conversational · Streaming · Source citations · Category-scoped retrieval · Deep thinking · Photo recognition
 
 [![Java 21](docs/images/badges/java.svg)](pom.xml)
-[![Spring Boot 3.4](docs/images/badges/spring-boot.svg)](pom.xml)
+[![Spring Boot 4.2](docs/images/badges/spring-boot.svg)](pom.xml)
 [![License MIT](docs/images/badges/license.svg)](LICENSE)
 [![Self-hosted](docs/images/badges/self-hosted.svg)](#quick-start)
 
@@ -55,7 +55,7 @@ docker compose up -d --build
 ### Storage & dependencies
 
 - **MySQL (optional)**: defaults to `localhost:3306/pi_studio` (user `pi_studio`). Without `MYSQL_PASSWORD` or when MySQL is unreachable, PI Studio temporarily uses local memory and logs a prominent WARN at startup (data is lost on restart; `/actuator/health` shows `storage.backend=memory`). See [docs/MYSQL.md](docs/MYSQL.md) for the full schema SQL (also in `src/main/resources/db/schema.sql`, auto-executed on startup) and setup steps.
-- **Qdrant (optional for direct answers)**: run `docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.13.4` or install the Qdrant binary. Retrieval modes need Qdrant; direct answers work without it.
+- **Qdrant (optional for direct answers)**: run `docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3` or install the Qdrant binary. Retrieval modes need Qdrant; direct answers work without it.
 - **Secrets**: keys and DB passwords are read only from environment variables or a local `.env` (ignored by git). They are never written to logs or returned by APIs.
 
 ### Two-minute tour
@@ -137,8 +137,8 @@ Not with defaults. Authentication is off by default for local convenience (`SECU
 **How do I add my own domain documents?**  
 Upload them by category in the knowledge base and pick the categories per question. See [docs/DOMAIN_PACK.md](docs/DOMAIN_PACK.md) for the checklist and [docs/PMP_KB_GUIDE.md](docs/PMP_KB_GUIDE.md) for a worked example (both in Chinese).
 
-**Why Spring Boot 3.4 / Spring AI 1.0?**  
-v1.0.0 was built and tested on this baseline; upgrading to a still-supported line is on the roadmap. Note that the Spring Boot 3.4 line has reached the end of OSS support, so evaluate this before production use. Dependabot tracks dependency updates.
+**Which Spring Boot / Spring AI versions are used?**  
+The current baseline is Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1 (JDK 21 LTS), all within their official open-source support windows; v1.0.0 was based on the now end-of-life Spring Boot 3.4 line. Dependabot tracks patch and minor updates; major upgrades are evaluated manually.
 
 ## Roadmap
 
@@ -150,7 +150,7 @@ v1.0.0 was built and tested on this baseline; upgrading to a still-supported lin
 - [x] Task-flow workbench with optional local Python / Shell tools
 - [x] MySQL / in-memory dual storage with startup warnings
 - [x] Domain pack template and PMP knowledge-base worked example
-- [ ] Upgrade Spring Boot / Spring AI to a supported baseline
+- [x] Upgraded to a supported baseline (Spring Boot 4.2 / Spring AI 2.1)
 - [ ] Demo video and more screenshots
 
 ## Contributing

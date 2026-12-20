@@ -7,6 +7,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * 配置哪个供应商就委托给谁，选中的 Bean 缺失时给出明确错误而非空指针。</p>
  */
 @Component
+@Primary
 public class RoutingEmbeddingModel implements EmbeddingModel {
 
     private static final Logger logger = LoggerFactory.getLogger(RoutingEmbeddingModel.class);

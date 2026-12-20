@@ -41,6 +41,7 @@ class AdvFilterProbeTest {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
         RerankModel rerankModel = mock(RerankModel.class);
         ChatModel chatModel = mock(ChatModel.class);
+        when(chatModel.getOptions()).thenReturn(org.springframework.ai.chat.prompt.ChatOptions.builder().build());
         when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(
                 List.of(new Generation(new AssistantMessage("ok")))));
 

@@ -48,7 +48,7 @@ public class QueryRewriter {
             String raw = chatClient.prompt()
                     .system(SYSTEM)
                     .user(question)
-                    .options(optionsFactory.chatOptions(null, 0.3))
+                    .options(optionsFactory.chatOptions(null, 0.3).mutate())
                     .call().content();
             if (usageMeter != null) {
                 usageMeter.recordChat("query-rewrite", question, true);

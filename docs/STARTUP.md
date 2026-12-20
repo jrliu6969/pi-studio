@@ -6,7 +6,7 @@
   `Settings → Build Tools → Maven → Runner → JRE` 也选 21（否则 Maven 若用旧 JDK 编译会报 `release 21 not supported`）。
 - Maven 3.6+（项目已在 `pom.xml` 设 `java.version=21`）。
 - 可选：Qdrant（默认 `localhost:6334`，离线不影响启动，仅查资料/知识库相关功能不可用）。
-  可用 `docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.13.4`，或直接下载 Qdrant 单机可执行文件；
+  可用 `docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3`，或直接下载 Qdrant 单机可执行文件；
   建议使用与 Java 客户端兼容的 1.13.x 版本。
 - 可选：MySQL 8.x（默认连接 `localhost:3306/pi_studio`，账号 `pi_studio`）。不配置时自动临时使用本地内存并在启动日志 WARN 提醒，详见 [MYSQL.md](MYSQL.md)。
 

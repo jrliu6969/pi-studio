@@ -48,7 +48,7 @@ public class DirectChatService {
             String answer = chatClient.prompt()
                     .system(SYSTEM)
                     .messages(messages)
-                    .options(optionsFactory.chatOptions(null, 0.7))
+                    .options(optionsFactory.chatOptions(null, 0.7).mutate())
                     .call()
                     .content();
             if (usageMeter != null) {
@@ -73,7 +73,7 @@ public class DirectChatService {
         return chatClient.prompt()
                 .system(SYSTEM)
                 .messages(messages)
-                .options(optionsFactory.chatOptions(null, 0.7))
+                .options(optionsFactory.chatOptions(null, 0.7).mutate())
                 .stream()
                 .content()
                 .filter(chunk -> chunk != null && !chunk.isEmpty())

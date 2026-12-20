@@ -7,24 +7,25 @@ import org.springframework.ai.retry.TransientAiException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.retry.RetryException;
+import org.springframework.core.retry.RetryListener;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.retry.RetryCallback;
-import org.springframework.retry.RetryContext;
-import org.springframework.retry.RetryListener;
-import org.springframework.retry.support.RetryTemplate;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.ResponseErrorHandler;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Set;
 
 /**
  * 覆盖 Spring AI 默认的重试策略，修复"403/401 权限错误被反复重试、接口慢、日志刷屏"的问题。
  *
- * <p>Spring AI 的 {@code SpringAiRetryAutoConfiguration} 中的 retryTemplate 和 responseErrorHandler
- * 都标注了 {@code @ConditionalOnMissingBean}，因此这里声明同名 Bean 即可让其自动让位。</p>
+ * <p>Spring AI 2.x 起，{@code SpringAiRetryAutoConfiguration} 中的 retryTemplate 和 responseErrorHandler
+ * 都标注了 {@code @ConditionalOnMissingBean}，因此这里声明同名 Bean 即可让其自动让位。
+ * 注意重试模板类型已从 Spring Retry 的 {@code org.springframework.retry.support.RetryTemplate}
+ * 迁移到 Spring Framework 7 内置的 {@code org.springframework.core.retry.RetryTemplate}。</p>
  *
  * <p>策略：
  * <ul>
@@ -44,29 +45,32 @@ public class AiRetryConfig {
     @Bean
     @Primary
     public RetryTemplate retryTemplate() {
-        return RetryTemplate.builder()
-                // 单次尝试：AI 调用层不做任何自动重试。
-                // 理由：401/403 等权限错误重试无效；429/5xx 重试会放大限流且让接口长尾等待。
-                // 让失败秒级返回、由调用方/前端决定是否重试，体验和可控性都更好。
-                .maxAttempts(1)
-                .exponentialBackoff(Duration.ofMillis(1000), 2.0, Duration.ofMillis(4000))
-                .withListener(new RetryListener() {
-                    @Override
-                    public <T, E extends Throwable> void onError(RetryContext context,
-                                                                 RetryCallback<T, E> callback, Throwable throwable) {
-                        // 一行摘要 + 异常类名，不打堆栈——这是日志刷屏的根因
-                        String msg = throwable.getMessage() == null ? "" : throwable.getMessage();
-                        logger.warn("[AI调用] 失败 {}: {}",
-                                throwable.getClass().getSimpleName(),
-                                msg.length() > 160 ? msg.substring(0, 160) + "..." : msg);
-                        // 永久性错误（401/403 等）打标记：底层 SDK 有时会 hang，导致上层只看到超时。
-                        // 上层据此可返回真实原因（如"API Key 无效"），而不是误导性的"超时"。
-                        if (throwable instanceof NonTransientAiException) {
-                            com.jrl.common.AiLastError.recordPermanent(msg, System.currentTimeMillis());
-                        }
-                    }
-                })
+        // 单次尝试：AI 调用层不做任何自动重试。
+        // 理由：401/403 等权限错误重试无效；429/5xx 重试会放大限流且让接口长尾等待。
+        // 让失败秒级返回、由调用方/前端决定是否重试，体验和可控性都更好。
+        // maxRetries(0) 即只执行一次，不进行任何重试。
+        RetryPolicy policy = RetryPolicy.builder()
+                .maxRetries(0)
                 .build();
+        RetryTemplate template = new RetryTemplate(policy);
+        template.setRetryListener(new RetryListener() {
+            @Override
+            public void onRetryPolicyExhaustion(RetryPolicy retryPolicy, org.springframework.core.retry.Retryable<?> retryable,
+                                                RetryException ex) {
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                // 一行摘要 + 异常类名，不打堆栈——这是日志刷屏的根因
+                String msg = cause.getMessage() == null ? "" : cause.getMessage();
+                logger.warn("[AI调用] 失败 {}: {}",
+                        cause.getClass().getSimpleName(),
+                        msg.length() > 160 ? msg.substring(0, 160) + "..." : msg);
+                // 永久性错误（401/403 等）打标记：底层 SDK 有时会 hang，导致上层只看到超时。
+                // 上层据此可返回真实原因（如"API Key 无效"），而不是误导性的"超时"。
+                if (cause instanceof NonTransientAiException) {
+                    com.jrl.common.AiLastError.recordPermanent(msg, System.currentTimeMillis());
+                }
+            }
+        });
+        return template;
     }
 
     @Bean
@@ -79,7 +83,8 @@ public class AiRetryConfig {
             }
 
             @Override
-            public void handleError(ClientHttpResponse response) throws IOException {
+            public void handleError(java.net.URI uri, org.springframework.http.HttpMethod method,
+                                    ClientHttpResponse response) throws IOException {
                 int code = response.getStatusCode().value();
                 String body;
                 try {

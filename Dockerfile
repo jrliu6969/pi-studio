@@ -17,7 +17,7 @@ COPY src ./src
 RUN mvn -B -q -DskipTests package
 
 # ---------------- 运行阶段 ----------------
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # 非 root 用户运行，提升安全性

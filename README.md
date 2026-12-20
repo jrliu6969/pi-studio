@@ -13,6 +13,10 @@
 [![Self-hosted](docs/images/badges/self-hosted.svg)](#快速开始)
 [![中文文档](docs/images/badges/chinese.svg)](#文档导航)
 
+[![CI](https://github.com/jrliu6969/pi-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/ci.yml)
+[![Docker](https://github.com/jrliu6969/pi-studio/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/docker.yml)
+[![CodeQL](https://github.com/jrliu6969/pi-studio/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/codeql.yml)
+
 [快速开始](#快速开始) · [效果预览](#效果预览) · [核心能力](#核心能力) · [配置说明](#配置说明) · [常见问题](#常见问题)
 
 </div>

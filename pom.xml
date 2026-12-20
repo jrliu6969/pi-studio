@@ -12,6 +12,7 @@
 
     <name>PI Studio</name>
     <description>开源、可自托管的中文 AI 问答与知识库工作台（RAG 2.0 / 深度思考 / 拍照识别 / 多模型路由）</description>
+    <url>https://github.com/jrliu6969/pi-studio</url>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -19,6 +20,19 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+    <developers>
+        <developer>
+            <id>jrliu6969</id>
+            <name>jrliu6969</name>
+            <url>https://github.com/jrliu6969</url>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/jrliu6969/pi-studio.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/jrliu6969/pi-studio.git</developerConnection>
+        <url>https://github.com/jrliu6969/pi-studio</url>
+        <tag>HEAD</tag>
+    </scm>
 
     <!-- ========================================== -->
     <!-- 1. Spring Boot 父工程配置                  -->

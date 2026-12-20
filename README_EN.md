@@ -12,6 +12,10 @@ Conversational · Streaming · Source citations · Category-scoped retrieval · 
 [![License MIT](docs/images/badges/license.svg)](LICENSE)
 [![Self-hosted](docs/images/badges/self-hosted.svg)](#quick-start)
 
+[![CI](https://github.com/jrliu6969/pi-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/ci.yml)
+[![Docker](https://github.com/jrliu6969/pi-studio/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/docker.yml)
+[![CodeQL](https://github.com/jrliu6969/pi-studio/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/jrliu6969/pi-studio/actions/workflows/codeql.yml)
+
 [Quick start](#quick-start) · [Features](#what-you-get) · [Configuration](#configuration) · [FAQ](#faq) · [Docs](#documentation)
 
 </div>

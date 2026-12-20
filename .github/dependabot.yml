@@ -7,6 +7,18 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - dependencies
+    groups:
+      maven-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # 主版本升级（如 Spring Boot 3.x -> 4.x）涉及兼容性评估，统一手动处理
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -16,6 +28,17 @@ updates:
     labels:
       - dependencies
       - ci
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: docker
     directory: "/"
@@ -25,3 +48,8 @@ updates:
     labels:
       - dependencies
       - docker
+    ignore:
+      # 基础镜像锁定在 JDK 21 LTS，不自动跨主版本（如 temurin 21 -> 25/27）
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major

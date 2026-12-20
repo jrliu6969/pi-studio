@@ -2,16 +2,15 @@ package com.jrl.feedback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.KeyValueStore;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 /**
  * 回答反馈收集：点赞/点踩记录落 KeyValueStore，供准确度评测与提示词/检索调优使用。
@@ -49,8 +48,13 @@ public class FeedbackService {
         } catch (Exception e) {
             throw new IllegalStateException("保存反馈失败", e);
         }
-        logger.info("[反馈] rating={} mode={} session={} message={} reason={}",
-                rating, req.getMode(), req.getSessionId(), req.getMessageId(), req.getReason());
+        logger.info(
+                "[反馈] rating={} mode={} session={} message={} reason={}",
+                rating,
+                req.getMode(),
+                req.getSessionId(),
+                req.getMessageId(),
+                req.getReason());
         return req;
     }
 

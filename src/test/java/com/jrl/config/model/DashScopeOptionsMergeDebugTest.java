@@ -1,11 +1,11 @@
 package com.jrl.config.model;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.prompt.ChatOptions;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 锁定 DashScopeChatOptions 在 Spring AI 2.x 下的不可变/合并行为。
@@ -20,7 +20,9 @@ class DashScopeOptionsMergeDebugTest {
     @Test
     void multiModelSurvivesMutateAndMerge() {
         DashScopeChatOptions request = DashScopeChatOptions.builder()
-                .model("qwen3-vl-plus").multiModel(true).build();
+                .model("qwen3-vl-plus")
+                .multiModel(true)
+                .build();
 
         // 1) mutate() 往返：ChatClient.options(options.mutate()) 依赖这条路径
         ChatOptions mutated = request.mutate().build();

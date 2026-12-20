@@ -1,8 +1,14 @@
 package com.jrl.agent;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.AiCallException;
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.config.model.ModelRouterProperties;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,21 +17,23 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /** AgentServiceImpl 单元测试：mock 整条 ChatClient 链，验证编排/轨迹/降级/开关。 */
 class AgentServiceImplTest {
 
-    @Mock private ChatClient.Builder builder;
-    @Mock private ChatClient chatClient;
-    @Mock private ChatClient.ChatClientRequestSpec requestSpec;
-    @Mock private ChatClient.CallResponseSpec callSpec;
-    @Mock private AgentTools agentTools;
+    @Mock
+    private ChatClient.Builder builder;
+
+    @Mock
+    private ChatClient chatClient;
+
+    @Mock
+    private ChatClient.ChatClientRequestSpec requestSpec;
+
+    @Mock
+    private ChatClient.CallResponseSpec callSpec;
+
+    @Mock
+    private AgentTools agentTools;
 
     private ToolTraceContext traceContext;
     private AgentProperties properties;
@@ -51,8 +59,8 @@ class AgentServiceImplTest {
         });
 
         ModelRouterProperties routerProps = new ModelRouterProperties();
-        service = new AgentServiceImpl(builder, agentTools, traceContext,
-                new ModelOptionsFactory(routerProps), properties);
+        service = new AgentServiceImpl(
+                builder, agentTools, traceContext, new ModelOptionsFactory(routerProps), properties);
     }
 
     @Test
@@ -98,9 +106,8 @@ class AgentServiceImplTest {
     @Test
     @DisplayName("多轮历史被正确传入并构造消息")
     void historyPassed() {
-        List<Map<String, String>> history = List.of(
-                Map.of("role", "user", "content", "上一问"),
-                Map.of("role", "assistant", "content", "上一答"));
+        List<Map<String, String>> history =
+                List.of(Map.of("role", "user", "content", "上一问"), Map.of("role", "assistant", "content", "上一答"));
         service.chat("新问题", history);
         @SuppressWarnings("unchecked")
         org.mockito.ArgumentCaptor<List<Message>> captor = org.mockito.ArgumentCaptor.forClass(List.class);

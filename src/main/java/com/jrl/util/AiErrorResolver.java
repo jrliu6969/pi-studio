@@ -1,12 +1,11 @@
 package com.jrl.util;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * AI 调用异常 -> 中文人话提示转换器。
@@ -25,7 +24,16 @@ public class AiErrorResolver {
             "\\b(4\\d{2}|5\\d{2})\\s+(Unauthorized|Forbidden|Not Found|Too Many Requests|Bad Request|"
                     + "Unprocessable Entity|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\\b",
             Pattern.CASE_INSENSITIVE);
+
     private static final Pattern ALI_CODE = Pattern.compile("\"code\"\\s*:\\s*\"([^\"]+)\"");
+
+    /** 未配置模型 API Key（或无可用模型 Bean）时统一返回给用户的提示。 */
+    public static final String MISSING_API_KEY_HINT =
+            "尚未配置模型 API Key（或 Key 无效）：请在项目根目录 .env 填写/检查 DASHSCOPE_API_KEY 后重启应用（或改用本地 Ollama）";
+
+    /** Qdrant 未启动/不可达时统一返回给用户的提示。 */
+    public static final String QDRANT_UNAVAILABLE_HINT = "向量库 Qdrant 未连接：上传与查资料需要先启动 Qdrant"
+            + "（docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3）后重试；只使用「直接回答」不需要 Qdrant";
 
     /** 解析异常，返回面向用户的中文提示。内部只打印一行精简日志，不打完整堆栈。 */
     public String resolve(Throwable e) {
@@ -36,23 +44,112 @@ public class AiErrorResolver {
         String aliCode = extractAliCode(message);
 
         // 只记录一行摘要，避免满屏堆栈
-        logger.warn("[AI错误] type={} http={} code={} msg={}",
-                root.getClass().getSimpleName(), httpCode, aliCode, abbreviate(message, 200));
+        logger.warn(
+                "[AI错误] type={} http={} code={} msg={}",
+                root.getClass().getSimpleName(),
+                httpCode,
+                aliCode,
+                abbreviate(message, 200));
 
+        return toUserMessage(e, message, httpCode, aliCode);
+    }
+
+    /** 不依赖日志的静态版本，用于服务层/任务层统一转换异常信息。 */
+    public static String resolveMessage(Throwable e) {
+        Throwable root = rootCause(e);
+        String message = root.getMessage() == null ? "" : root.getMessage();
+        return toUserMessage(e, message, extractHttpCode(message), extractAliCode(message));
+    }
+
+    /** 是否属于"未配置模型 Key / 模型未装配"这一类原因，需要统一提示。 */
+    /** 是否属于 Qdrant 未连接/不可达（gRPC 调用失败）。 */
+    public static boolean isQdrantUnavailable(Throwable e) {
+        Throwable current = e;
+        int guard = 0;
+        while (current != null && guard++ < 12) {
+            String name = current.getClass().getName();
+            String msg =
+                    current.getMessage() == null ? "" : current.getMessage().toLowerCase(Locale.ROOT);
+            if (name.startsWith("io.qdrant.")
+                    || name.contains("StatusRuntimeException")
+                    || name.startsWith("io.grpc.")) {
+                return true;
+            }
+            if (msg.contains("qdrant")
+                    && (msg.contains("unavailable") || msg.contains("connect") || msg.contains("refused"))) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    public static boolean isMissingModelKey(Throwable e) {
+        Throwable current = e;
+        int guard = 0;
+        while (current != null && guard++ < 12) {
+            String name = current.getClass().getName();
+            String msg = current.getMessage() == null ? "" : current.getMessage();
+            if (isMissingKeyText(name + " " + msg)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    /**
+     * 流式对话异常 -> 简短中文提示（不把 WebClient/Reactor 技术栈信息抛给用户）。
+     */
+    public static String describeStreamFailure(Throwable e) {
+        if (isMissingModelKey(e)) {
+            return MISSING_API_KEY_HINT;
+        }
+        if (isQdrantUnavailable(e)) {
+            return QDRANT_UNAVAILABLE_HINT;
+        }
+        Throwable root = e;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        String outer = e.getMessage() == null ? "" : e.getMessage();
+        String inner = root.getMessage() == null ? "" : root.getMessage();
+        String all = (outer + " " + inner).toLowerCase(Locale.ROOT);
+        if (all.contains("connection reset")
+                || all.contains("stream processing failed")
+                || all.contains("connection refused")
+                || all.contains("connection observed an error")
+                || all.contains("webclientrequestexception")
+                || all.contains("timed out")
+                || all.contains("timeout")) {
+            return "模型连接中断，请稍后重试";
+        }
+        String display = !inner.isBlank() ? inner : outer;
+        if (display.isBlank()) {
+            return "模型服务暂时不可用，请稍后重试";
+        }
+        return display.length() > 150 ? display.substring(0, 150) + "…" : display;
+    }
+
+    private static String toUserMessage(Throwable e, String message, Integer httpCode, String aliCode) {
+        if (isMissingModelKey(e) || isMissingKeyText(message)) {
+            return MISSING_API_KEY_HINT;
+        }
+        if (isQdrantUnavailable(e)) {
+            return QDRANT_UNAVAILABLE_HINT;
+        }
         if (httpCode != null) {
             String hint = byHttpCode(httpCode);
             if (hint != null) {
                 return hint;
             }
         }
-
         if (aliCode != null) {
             String hint = byAliCode(aliCode);
             if (hint != null) {
                 return hint;
             }
         }
-
         if (message.contains("timeout") || message.contains("Timeout") || message.contains("timed out")) {
             return "模型响应超时，请稍后重试";
         }
@@ -62,30 +159,21 @@ public class AiErrorResolver {
         if (message.contains("API key") || message.contains("api-key") || message.contains("apiKey")) {
             return "API Key 配置有误，请检查 DASHSCOPE_API_KEY 环境变量";
         }
-
         return "识别服务暂时不可用，请稍后重试（" + abbreviate(message, 80) + "）";
     }
 
-    /** 流式对话异常 -> 简短中文提示（不把 WebClient/Reactor 技术栈信息抛给用户）。 */
-    public static String describeStreamFailure(Throwable e) {
-        Throwable root = e;
-        while (root.getCause() != null) {
-            root = root.getCause();
+    private static boolean isMissingKeyText(String text) {
+        if (text == null || text.isBlank()) {
+            return false;
         }
-        String outer = e.getMessage() == null ? "" : e.getMessage();
-        String inner = root.getMessage() == null ? "" : root.getMessage();
-        String all = (outer + " " + inner).toLowerCase(Locale.ROOT);
-        if (all.contains("connection reset") || all.contains("stream processing failed")
-                || all.contains("connection refused") || all.contains("connection observed an error")
-                || all.contains("webclientrequestexception") || all.contains("timed out")
-                || all.contains("timeout")) {
-            return "模型连接中断，请稍后重试";
-        }
-        String display = !inner.isBlank() ? inner : outer;
-        if (display.isBlank()) {
-            return "模型服务暂时不可用，请稍后重试";
-        }
-        return display.length() > 150 ? display.substring(0, 150) + "…" : display;
+        return text.contains("NoSuchBeanDefinition")
+                || text.contains("No bean named")
+                || text.contains("未装配（Bean:")
+                || text.contains("InvalidApiKey")
+                || text.contains("invalid_api_key")
+                || text.contains("Incorrect API key")
+                || text.contains("API Key 未配置")
+                || text.contains("API key not configured");
     }
 
     /** 根据异常推断面向用户的错误码，用于构造业务异常。 */
@@ -128,7 +216,7 @@ public class AiErrorResolver {
         return e instanceof org.springframework.ai.retry.NonTransientAiException;
     }
 
-    private String byHttpCode(int code) {
+    private static String byHttpCode(int code) {
         return switch (code) {
             case 401 -> "API Key 无效或已过期，请在阿里云百炼控制台检查 DASHSCOPE_API_KEY";
             case 403 -> "模型访问被拒绝：请确认账号已开通该模型（如 qwen-vl-max），或改用 qwen-vl-plus，并检查 API Key 权限";
@@ -139,7 +227,7 @@ public class AiErrorResolver {
         };
     }
 
-    private String byAliCode(String code) {
+    private static String byAliCode(String code) {
         return switch (code) {
             case "AccessDenied" -> "账号无权访问该模型，请在百炼控制台开通模型权限或更换 FLOWER_MODEL";
             case "InvalidApiKey" -> "API Key 无效，请检查 DASHSCOPE_API_KEY 配置";
@@ -149,7 +237,7 @@ public class AiErrorResolver {
         };
     }
 
-    private Integer extractHttpCode(String message) {
+    private static Integer extractHttpCode(String message) {
         Matcher m = HTTP_CODE.matcher(message);
         if (m.find()) {
             try {
@@ -170,12 +258,12 @@ public class AiErrorResolver {
         return null;
     }
 
-    private String extractAliCode(String message) {
+    private static String extractAliCode(String message) {
         Matcher m = ALI_CODE.matcher(message);
         return m.find() ? m.group(1) : null;
     }
 
-    private Throwable rootCause(Throwable e) {
+    private static Throwable rootCause(Throwable e) {
         Throwable current = e;
         int guard = 0;
         while (current.getCause() != null && guard++ < 10) {
@@ -184,7 +272,7 @@ public class AiErrorResolver {
         return current;
     }
 
-    private String abbreviate(String s, int max) {
+    private static String abbreviate(String s, int max) {
         return s.length() <= max ? s : s.substring(0, max) + "...";
     }
 }

@@ -1,10 +1,8 @@
 package com.jrl.agent;
 
-import com.jrl.common.AiCallException;
-import reactor.core.publisher.Flux;
-
 import java.util.List;
 import java.util.Map;
+import reactor.core.publisher.Flux;
 
 /** Agent 对话服务：模型自主调用工具完成用户请求。 */
 public interface AgentService {

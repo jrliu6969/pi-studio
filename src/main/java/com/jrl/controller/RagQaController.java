@@ -21,8 +21,7 @@ public class RagQaController {
 
     @PostMapping("/ask")
     @RateLimit(key = "rag-ask", timeWindow = 60, maxRequests = 30, byTenant = true)
-    public Result<String> ask(@RequestParam String question,
-                              @RequestParam(required = false) String organId) {
+    public Result<String> ask(@RequestParam String question, @RequestParam(required = false) String organId) {
         logger.info("RAG问答 - 问题: {}, 租户: {}", question, organId);
         String answer = (organId != null && !organId.isEmpty())
                 ? ragQaService.askWithTenant(question, organId)

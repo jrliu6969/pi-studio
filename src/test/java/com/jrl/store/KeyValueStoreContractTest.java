@@ -1,17 +1,16 @@
 package com.jrl.store;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.store.impl.InMemoryKeyValueStore;
 import com.jrl.store.impl.MysqlKeyValueStore;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** KeyValueStore 契约测试：内存实现用于单测；MySQL 实现需设置 MYSQL_PASSWORD 后运行。 */
 class KeyValueStoreContractTest {

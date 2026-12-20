@@ -1,9 +1,10 @@
 package com.jrl.rag2;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import com.jrl.util.CategoryUtil;
 import com.jrl.util.HashUtil;
+import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -11,8 +12,6 @@ import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.util.*;
 
 /**
  * 混合检索：向量语义召回 + BM25 关键词召回，用 RRF（Reciprocal Rank Fusion）融合。
@@ -47,8 +46,7 @@ public class HybridRetriever {
     }
 
     /** 融合结果条目：文档 + RRF 分数 + 命中来源（vector/bm25/both）。 */
-    public record Hit(Document document, double rrfScore, String source) {
-    }
+    public record Hit(Document document, double rrfScore, String source) {}
 
     /**
      * 执行混合检索。tenant 为空不附加过滤；BM25 索引为空时退化为纯向量。
@@ -67,8 +65,8 @@ public class HybridRetriever {
         // ① 向量召回
         List<Document> vectorDocs = List.of();
         try {
-            SearchRequest.Builder b = SearchRequest.builder()
-                    .query(query).topK(vectorTopK).similarityThreshold(similarityThreshold);
+            SearchRequest.Builder b =
+                    SearchRequest.builder().query(query).topK(vectorTopK).similarityThreshold(similarityThreshold);
             Filter.Expression filterExpr = buildFilter(safeTenant, safeCategories);
             if (filterExpr != null) {
                 b.filterExpression(filterExpr);
@@ -128,8 +126,8 @@ public class HybridRetriever {
                 .filter(h -> h.document() != null)
                 .toList();
 
-        logger.info("[RAG2] 混合检索 向量={} BM25={} 融合={} 租户={}",
-                vectorDocs.size(), bm25Docs.size(), hits.size(), safeTenant);
+        logger.info(
+                "[RAG2] 混合检索 向量={} BM25={} 融合={} 租户={}", vectorDocs.size(), bm25Docs.size(), hits.size(), safeTenant);
         return hits;
     }
 

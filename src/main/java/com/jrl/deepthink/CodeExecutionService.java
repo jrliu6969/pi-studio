@@ -1,10 +1,5 @@
 package com.jrl.deepthink;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +9,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 /**
  * 可选本地 Python 代码工具：不依赖 Docker，直接在临时工作目录中执行简短 Python 代码。
@@ -26,8 +25,17 @@ public class CodeExecutionService {
 
     private static final Logger logger = LoggerFactory.getLogger(CodeExecutionService.class);
     private static final List<String> BLOCKED = List.of(
-            "subprocess", "os.system", "os.popen", "shutil.rmtree", "socket",
-            "urllib", "requests", "ctypes", "__import__", "eval(", "exec(");
+            "subprocess",
+            "os.system",
+            "os.popen",
+            "shutil.rmtree",
+            "socket",
+            "urllib",
+            "requests",
+            "ctypes",
+            "__import__",
+            "eval(",
+            "exec(");
 
     @Value("${app.code-tool.enabled:false}")
     private boolean enabled;
@@ -45,8 +53,7 @@ public class CodeExecutionService {
         return enabled;
     }
 
-    public record CodeResult(boolean success, String output, String error, long elapsedMs) {
-    }
+    public record CodeResult(boolean success, String output, String error, long elapsedMs) {}
 
     public CodeResult execute(String code) {
         if (!enabled) {
@@ -74,21 +81,23 @@ public class CodeExecutionService {
             Process p = process;
             StringBuilder captured = output;
             int limit = maxOutputChars > 0 ? maxOutputChars : 4000;
-            Thread reader = new Thread(() -> {
-                try (InputStream in = p.getInputStream()) {
-                    byte[] buf = new byte[1024];
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        synchronized (captured) {
-                            int room = limit - captured.length();
-                            if (room > 0) {
-                                captured.append(new String(buf, 0, Math.min(n, room), StandardCharsets.UTF_8));
+            Thread reader = new Thread(
+                    () -> {
+                        try (InputStream in = p.getInputStream()) {
+                            byte[] buf = new byte[1024];
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                synchronized (captured) {
+                                    int room = limit - captured.length();
+                                    if (room > 0) {
+                                        captured.append(new String(buf, 0, Math.min(n, room), StandardCharsets.UTF_8));
+                                    }
+                                }
                             }
+                        } catch (IOException ignored) {
                         }
-                    }
-                } catch (IOException ignored) {
-                }
-            }, "code-tool-reader");
+                    },
+                    "code-tool-reader");
             reader.setDaemon(true);
             reader.start();
             long timeout = timeoutSeconds > 0 ? timeoutSeconds : 10;
@@ -110,7 +119,10 @@ public class CodeExecutionService {
             return new CodeResult(true, text, "", elapsed);
         } catch (Exception e) {
             logger.warn("[代码工具] 执行失败: {}", e.getMessage());
-            return new CodeResult(false, output.toString().trim(), e.getMessage() == null ? "执行失败" : e.getMessage(),
+            return new CodeResult(
+                    false,
+                    output.toString().trim(),
+                    e.getMessage() == null ? "执行失败" : e.getMessage(),
                     System.currentTimeMillis() - start);
         } finally {
             if (process != null && process.isAlive()) {

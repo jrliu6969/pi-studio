@@ -193,6 +193,16 @@ a{color:inherit;text-decoration:none}
 <div class="toast" id="toast"></div>
 
 <script>
+(function(){
+  var base=localStorage.getItem('pimode_api_base');
+  if(!base){
+    var idePreview=location.port==='63342';
+    base=(location.protocol.startsWith('http')&&!idePreview)?location.origin:'http://localhost:8080';
+  }
+  document.write('<script src="'+base.replace(/\/$/,'')+'/js/auth.js"><\/script>');
+})();
+</script>
+<script>
 const $=id=>document.getElementById(id);
 const KEY='pimode_api_base',TOKEN_KEY='pimode_auth_token',CATS_KEY='pimode_categories',TENANT='default';
 let apiBase=localStorage.getItem(KEY);
@@ -204,7 +214,7 @@ let currentSessionId=null,running=false,abortController=null,selectedCategories=
 try{const s=JSON.parse(localStorage.getItem(CATS_KEY)||'[]');if(Array.isArray(s))selectedCategories=new Set(s)}catch(e){}
 function syncServerLinks(){document.querySelectorAll('.nav a').forEach(a=>{if(a.getAttribute('href').startsWith('/'))a.href=apiBase.replace(/\/$/,'')+a.getAttribute('href')})}
 function apiHeaders(extra){const h=new Headers(extra||{});const t=localStorage.getItem(TOKEN_KEY);if(t&&!h.has('Authorization'))h.set('Authorization','Bearer '+t);return h}
-async function apiData(path,opts={}){const res=await fetch(apiBase+path,Object.assign({},opts,{headers:apiHeaders(opts.headers)}));let j;try{j=await res.json()}catch(e){throw new Error('响应不是 JSON（HTTP '+res.status+'）')}if(!res.ok||j.code!==200)throw new Error(j.message||('HTTP '+res.status));return j.data}
+async function apiData(path,opts={}){const res=await fetch(apiBase+path,Object.assign({},opts,{headers:apiHeaders(opts.headers)}));if(res.status===401&&window.PIAuth){PIAuth.onUnauthorized();throw new Error('请先登录')}let j;try{j=await res.json()}catch(e){throw new Error('响应不是 JSON（HTTP '+res.status+'）')}if(!res.ok||j.code!==200)throw new Error(j.message||('HTTP '+res.status));return j.data}
 function escapeHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function toast(msg,type='ok'){const t=$('toast');t.textContent=msg;t.className='toast show '+(type==='err'?'err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2600)}
 function inlineFmt(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>')}
@@ -295,6 +305,7 @@ $('taskForm').addEventListener('submit',async e=>{
   if(selectedCategories.size)body.categories=[...selectedCategories];
   try{
     const res=await fetch(apiBase+'/chat/stream',{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),body:JSON.stringify(body),signal:controller.signal});
+    if(res.status===401){if(window.PIAuth)PIAuth.onUnauthorized();throw new Error('登录已失效，请重新登录')}
     const ct=res.headers.get('content-type')||'';
     if(!ct.includes('text/event-stream')){let j=null;try{j=await res.json()}catch(e){}throw new Error((j&&j.message)||('服务端未返回流式响应（HTTP '+res.status+'）'))}
     if(!res.body)throw new Error('当前浏览器不支持流式响应');
@@ -337,7 +348,19 @@ $('stopBtn').addEventListener('click',()=>{if(abortController)abortController.ab
 if(window.matchMedia('(max-width:820px)').matches)$('menuBtn').style.display='block';
 $('menuBtn').addEventListener('click',()=>document.body.classList.toggle('sidebar-open'));
 $('overlay').addEventListener('click',()=>document.body.classList.remove('sidebar-open'));
-syncServerLinks();updateToolChips();pingHealth();
+syncServerLinks();
+async function boot(){
+  const st=await PIAuth.ensure(apiBase,{onAuthed:()=>location.reload()});
+  if(st.enabled&&!st.authenticated){
+    $('statusDot').className='status-dot';
+    $('statusText').textContent='需要登录';
+    $('toolChips').innerHTML='<span class="chip">登录后可用</span>';
+    return;
+  }
+  updateToolChips();
+  pingHealth();
+}
+boot();
 </script>
 </body>
 </html>

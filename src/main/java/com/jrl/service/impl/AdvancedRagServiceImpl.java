@@ -5,14 +5,19 @@ import com.alibaba.cloud.ai.model.RerankModel;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.AnswerResponse;
-import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.common.StreamResponse;
+import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.service.AdvancedRagService;
 import com.jrl.util.AiErrorResolver;
 import com.jrl.util.CategoryUtil;
 import com.jrl.util.HashUtil;
 import com.jrl.util.PdfErrorUtil;
 import com.jrl.util.TenantValidator;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -29,12 +34,6 @@ import org.springframework.core.io.InputStreamResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class AdvancedRagServiceImpl implements AdvancedRagService {
@@ -92,26 +91,25 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     /** 判定为扫描件的最小有效文本长度：全文 strip 后低于此值即触发 OCR。 */
     private static final int SCANNED_TEXT_THRESHOLD = 20;
 
-    public AdvancedRagServiceImpl(ChatClient.Builder builder,
-                                  VectorStore vectorStore,
-                                  com.jrl.config.model.ModelRouterProperties routerProperties,
-                                  org.springframework.beans.factory.ObjectProvider<RerankModel> rerankProvider,
-                                  ModelOptionsFactory optionsFactory) {
+    public AdvancedRagServiceImpl(
+            ChatClient.Builder builder,
+            VectorStore vectorStore,
+            com.jrl.config.model.ModelRouterProperties routerProperties,
+            org.springframework.beans.factory.ObjectProvider<RerankModel> rerankProvider,
+            ModelOptionsFactory optionsFactory) {
         this.vectorStore = vectorStore;
         this.optionsFactory = optionsFactory;
 
-        SearchRequest searchRequest = SearchRequest.builder()
-                .similarityThreshold(0.45)
-                .topK(15)
-                .build();
+        SearchRequest searchRequest =
+                SearchRequest.builder().similarityThreshold(0.45).topK(15).build();
 
         // Rerank 是 DashScope（Alibaba）专有能力，其他供应商一律降级
         boolean rerankApplicable = routerProperties.isRerankEnabled()
                 && routerProperties.provider() == com.jrl.config.model.ModelRouterProperties.Provider.DASHSCOPE;
         RerankModel rerankModel = rerankApplicable ? rerankProvider.getIfAvailable() : null;
 
-        ChatClient.Builder clientBuilder = builder
-                .defaultSystem("你是一个专业的知识库问答助手。请严格基于检索到的上下文回答，如果上下文中没有相关信息，直接回答“根据已知信息无法回答”。");
+        ChatClient.Builder clientBuilder =
+                builder.defaultSystem("你是一个专业的知识库问答助手。请严格基于检索到的上下文回答，如果上下文中没有相关信息，直接回答“根据已知信息无法回答”。");
 
         if (rerankModel != null) {
             // DashScope 等提供 RerankModel 的供应商：使用检索重排增强
@@ -120,7 +118,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
         } else {
             // 其他供应商无 RerankModel：降级为普通向量检索问答，功能不中断
             clientBuilder.defaultAdvisors(QuestionAnswerAdvisor.builder(vectorStore)
-                    .searchRequest(searchRequest).build());
+                    .searchRequest(searchRequest)
+                    .build());
             logger.info("[高级RAG] 降级为 QuestionAnswerAdvisor（无 RerankModel）");
         }
 
@@ -147,9 +146,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     /**
      * 流式与非流式共用同一套提示词、历史和租户/资料分类过滤，避免两条链路行为分叉。
      */
-    private ChatClient.ChatClientRequestSpec buildSpec(String question, String organId,
-                                                       List<Map<String, String>> history,
-                                                       List<String> categories) {
+    private ChatClient.ChatClientRequestSpec buildSpec(
+            String question, String organId, List<Map<String, String>> history, List<String> categories) {
         String tenant = TenantValidator.validateOrEmpty(organId);
         ChatClient.ChatClientRequestSpec spec = chatClient.prompt().messages(buildMessages(question, history));
 
@@ -189,7 +187,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     }
 
     private List<Map<String, Object>> extractReferences(ChatResponse response) {
-        if (response == null || response.getMetadata() == null
+        if (response == null
+                || response.getMetadata() == null
                 || !response.getMetadata().containsKey(RETRIEVED_DOCS_KEY)) {
             return List.of();
         }
@@ -200,18 +199,21 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
             return List.of();
         }
 
-        return documents.stream().map(doc -> {
-            Map<String, Object> map = new HashMap<>();
-            map.put("filename", doc.getMetadata().getOrDefault("filename", "未知文档"));
-            map.put("content", doc.getText());
-            if (doc.getMetadata().get("page") != null) {
-                map.put("page", doc.getMetadata().get("page"));
-            }
-            if (doc.getMetadata().get("category") != null) {
-                map.put("category", doc.getMetadata().get("category"));
-            }
-            return map;
-        }).distinct().toList();
+        return documents.stream()
+                .map(doc -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("filename", doc.getMetadata().getOrDefault("filename", "未知文档"));
+                    map.put("content", doc.getText());
+                    if (doc.getMetadata().get("page") != null) {
+                        map.put("page", doc.getMetadata().get("page"));
+                    }
+                    if (doc.getMetadata().get("category") != null) {
+                        map.put("category", doc.getMetadata().get("category"));
+                    }
+                    return map;
+                })
+                .distinct()
+                .toList();
     }
 
     @Override
@@ -220,8 +222,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     }
 
     @Override
-    public AnswerResponse askWithOrgan(String question, String organId, List<Map<String, String>> history,
-                                       List<String> categories) {
+    public AnswerResponse askWithOrgan(
+            String question, String organId, List<Map<String, String>> history, List<String> categories) {
         String tenant = TenantValidator.validateOrEmpty(organId);
         List<String> cats = CategoryUtil.normalizeList(categories);
         String cacheKey = buildCacheKey(question, tenant, history, cats);
@@ -257,8 +259,11 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
             }
             throw e;
         }
-        String answer = response != null && response.getResult() != null && response.getResult().getOutput() != null
-                ? response.getResult().getOutput().getText() : "";
+        String answer = response != null
+                        && response.getResult() != null
+                        && response.getResult().getOutput() != null
+                ? response.getResult().getOutput().getText()
+                : "";
         if (answer == null || answer.isBlank()) {
             answer = "根据已知信息无法回答";
         }
@@ -273,8 +278,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     }
 
     /** 缓存键：租户 + 资料分类 + 问题 + 最近若干轮历史，避免多轮上下文/分类串台。 */
-    private String buildCacheKey(String question, String tenant, List<Map<String, String>> history,
-                                 List<String> categories) {
+    private String buildCacheKey(
+            String question, String tenant, List<Map<String, String>> history, List<String> categories) {
         StringBuilder sb = new StringBuilder(tenant).append('|').append(question);
         if (categories != null && !categories.isEmpty()) {
             sb.append("|cats=").append(String.join(",", categories));
@@ -297,34 +302,32 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
     }
 
     @Override
-    public Flux<StreamResponse> askWithOrganStream(String question, String organId,
-                                                   List<Map<String, String>> history) {
+    public Flux<StreamResponse> askWithOrganStream(String question, String organId, List<Map<String, String>> history) {
         return askWithOrganStream(question, organId, history, null);
     }
 
     @Override
-    public Flux<StreamResponse> askWithOrganStream(String question, String organId,
-                                                   List<Map<String, String>> history,
-                                                   List<String> categories) {
+    public Flux<StreamResponse> askWithOrganStream(
+            String question, String organId, List<Map<String, String>> history, List<String> categories) {
         if (usageMeter != null) {
             usageMeter.ensureAllowed();
         }
         List<String> cats = CategoryUtil.normalizeList(categories);
         // 引用只发一次：此前每个 chunk 都提取并发送 references，前端会收到大量重复引用帧。
-        final java.util.concurrent.atomic.AtomicBoolean refsSent =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicBoolean refsSent = new java.util.concurrent.atomic.AtomicBoolean(false);
         final java.util.concurrent.atomic.AtomicBoolean usageRecorded =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
-        final java.util.concurrent.atomic.AtomicBoolean emitted =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        return reactor.core.publisher.Flux.defer(() -> buildSpec(question, organId, history, cats)
-                        .stream().chatResponse())
+        final java.util.concurrent.atomic.AtomicBoolean emitted = new java.util.concurrent.atomic.AtomicBoolean(false);
+        return reactor.core.publisher.Flux.defer(() ->
+                        buildSpec(question, organId, history, cats).stream().chatResponse())
                 // 检索 + 建链放到弹性线程池，不阻塞 Netty 事件循环；
                 // 多用户同时流式问答时首字延迟不再被同步检索拖累。
                 .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic())
                 .flatMap(response -> {
-                    String content = response.getResult() != null && response.getResult().getOutput() != null
-                            ? response.getResult().getOutput().getText() : "";
+                    String content =
+                            response.getResult() != null && response.getResult().getOutput() != null
+                                    ? response.getResult().getOutput().getText()
+                                    : "";
                     List<StreamResponse> frames = new ArrayList<>();
                     // 引用信息挂在首个有内容的 chunk 上，后续 chunk 只发正文。
                     if (!refsSent.get()) {
@@ -356,8 +359,7 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
                 .retryWhen(reactor.util.retry.Retry.max(1).filter(e -> !emitted.get()))
                 .onErrorResume(e -> {
                     logger.warn("[高级RAG] 流式问答失败: {}", AiErrorResolver.describeStreamFailure(e));
-                    return Flux.just(new StreamResponse("生成回答时发生错误："
-                            + AiErrorResolver.describeStreamFailure(e)));
+                    return Flux.just(new StreamResponse("生成回答时发生错误：" + AiErrorResolver.describeStreamFailure(e)));
                 });
     }
 
@@ -387,7 +389,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
         if (isPdf) {
             try {
                 documents = new org.springframework.ai.reader.pdf.PagePdfDocumentReader(
-                        new InputStreamResource(file.getInputStream())).get();
+                                new InputStreamResource(file.getInputStream()))
+                        .get();
             } catch (RuntimeException e) {
                 if (PdfErrorUtil.isEncrypted(e)) {
                     throw new IllegalArgumentException("PDF 文件已加密，需要密码才能解析，暂无法入库");
@@ -421,19 +424,20 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
             }
         } else {
             documents = new org.springframework.ai.reader.tika.TikaDocumentReader(
-                    new InputStreamResource(file.getInputStream())).get();
+                            new InputStreamResource(file.getInputStream()))
+                    .get();
         }
 
         if (documents == null || documents.isEmpty()) {
             throw new IllegalStateException("文档解析结果为空");
         }
-        String contentHash = com.jrl.rag2.DocumentRegistry.hash(
-                documents.stream().map(d -> d.getText() == null ? "" : d.getText()).reduce("", String::concat));
+        String contentHash = com.jrl.rag2.DocumentRegistry.hash(documents.stream()
+                .map(d -> d.getText() == null ? "" : d.getText())
+                .reduce("", String::concat));
         if (documentRegistry != null) {
             String existing = documentRegistry.findDuplicate(tenant, contentHash);
             if (existing != null) {
-                throw new IllegalArgumentException("该文档内容已入库（docId=" + existing
-                        + "），无需重复上传；如需重新入库请先删除原文档");
+                throw new IllegalArgumentException("该文档内容已入库（docId=" + existing + "），无需重复上传；如需重新入库请先删除原文档");
             }
         }
 
@@ -444,7 +448,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
         }
 
         org.springframework.ai.transformer.splitter.TokenTextSplitter splitter =
-                org.springframework.ai.transformer.splitter.TokenTextSplitter.builder().build();
+                org.springframework.ai.transformer.splitter.TokenTextSplitter.builder()
+                        .build();
         List<Document> splitDocuments = splitter.apply(documents);
 
         if (splitDocuments.isEmpty()) {
@@ -523,7 +528,8 @@ public class AdvancedRagServiceImpl implements AdvancedRagService {
         loadedDedupeScopes.removeIf(scope -> scope.startsWith(tenant + ":"));
         if (keyValueStore != null) {
             try {
-                for (String key : new java.util.ArrayList<>(keyValueStore.entries(NS_DEDUPE).keySet())) {
+                for (String key : new java.util.ArrayList<>(
+                        keyValueStore.entries(NS_DEDUPE).keySet())) {
                     if (key.startsWith(tenant + ":")) {
                         keyValueStore.delete(NS_DEDUPE, key);
                     }

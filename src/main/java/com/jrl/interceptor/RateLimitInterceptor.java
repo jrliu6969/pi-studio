@@ -1,22 +1,20 @@
 package com.jrl.interceptor;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.annotation.RateLimit;
 import com.jrl.common.Result;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.PersistentState;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.time.Duration;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
@@ -40,7 +38,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws Exception {
         if (!(handler instanceof HandlerMethod)) {
             return true;
         }
@@ -80,8 +79,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             }
         });
         if (persistent) {
-            state.put(NS_RATE, key, info.startTime + ":" + info.count,
-                    Duration.ofMillis(timeWindowMillis));
+            state.put(NS_RATE, key, info.startTime + ":" + info.count, Duration.ofMillis(timeWindowMillis));
         }
 
         if (info.count > rateLimit.maxRequests()) {

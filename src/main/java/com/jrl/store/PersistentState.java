@@ -1,13 +1,12 @@
 package com.jrl.store;
 
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * 有状态组件的持久化薄封装：把额度统计、限流计数、JWT 黑名单从纯内存搬到 KeyValueStore。
@@ -106,7 +105,6 @@ public class PersistentState {
     }
 
     private static void warn(String op, String namespace, String key, Exception e) {
-        logger.warn("[持久化] {}失败 namespace={} key={} err={}（已降级为内存态）",
-                op, namespace, key, e.getMessage());
+        logger.warn("[持久化] {}失败 namespace={} key={} err={}（已降级为内存态）", op, namespace, key, e.getMessage());
     }
 }

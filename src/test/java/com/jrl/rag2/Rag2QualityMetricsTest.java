@@ -1,12 +1,11 @@
 package com.jrl.rag2;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class Rag2QualityMetricsTest {
 
@@ -38,8 +37,7 @@ class Rag2QualityMetricsTest {
     @Test
     @DisplayName("evaluate 一次返回三项指标")
     void evaluate() {
-        Map<String, Double> result = metrics.evaluate(
-                "月季怎么养护", "月季需要充足光照", List.of("月季需要充足光照和通风"), "月季");
+        Map<String, Double> result = metrics.evaluate("月季怎么养护", "月季需要充足光照", List.of("月季需要充足光照和通风"), "月季");
         assertEquals(3, result.size());
         assertTrue(result.containsKey("citationCoverage"));
         assertTrue(result.containsKey("answerRelevance"));

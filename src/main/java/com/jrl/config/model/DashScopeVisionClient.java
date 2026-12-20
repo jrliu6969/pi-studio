@@ -3,6 +3,10 @@ package com.jrl.config.model;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.AiCallException;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,11 +18,6 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
-
-import java.util.Base64;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * DashScope 多模态直连客户端，专供识花/图片问答。
@@ -89,20 +88,25 @@ public class DashScopeVisionClient {
      * @param maxTokens     最大输出 token
      * @return 模型回复文本
      */
-    public String recognize(String model, byte[] jpegBytes, String systemPrompt,
-                            String userQuestion, int maxTokens, int timeoutMs) {
+    public String recognize(
+            String model, byte[] jpegBytes, String systemPrompt, String userQuestion, int maxTokens, int timeoutMs) {
         return recognizeMulti(model, List.of(jpegBytes), systemPrompt, userQuestion, maxTokens, timeoutMs);
     }
 
     /** 多图版本：把 N 张图片与问题一起发给多模态模型。 */
-    public String recognizeMulti(String model, List<byte[]> jpegBytesList, String systemPrompt,
-                                 String userQuestion, int maxTokens) {
+    public String recognizeMulti(
+            String model, List<byte[]> jpegBytesList, String systemPrompt, String userQuestion, int maxTokens) {
         return recognizeMulti(model, jpegBytesList, systemPrompt, userQuestion, maxTokens, 0);
     }
 
     /** 多图版本（带读超时）：timeoutMs>0 时按该值设置本次请求的读取超时。 */
-    public String recognizeMulti(String model, List<byte[]> jpegBytesList, String systemPrompt,
-                                 String userQuestion, int maxTokens, int timeoutMs) {
+    public String recognizeMulti(
+            String model,
+            List<byte[]> jpegBytesList,
+            String systemPrompt,
+            String userQuestion,
+            int maxTokens,
+            int timeoutMs) {
         if (apiKey == null || apiKey.isBlank() || apiKey.startsWith("sk-placeholder")) {
             throw new AiCallException(401, "DashScope API Key 未配置");
         }
@@ -111,21 +115,25 @@ public class DashScopeVisionClient {
             String dataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bytes);
             contentParts.add(Map.of("image", dataUri));
         }
-        contentParts.add(Map.of("text", userQuestion == null || userQuestion.isBlank()
-                ? "请描述图片内容" : userQuestion));
+        contentParts.add(Map.of("text", userQuestion == null || userQuestion.isBlank() ? "请描述图片内容" : userQuestion));
         Map<String, Object> userMsg = Map.of("role", "user", "content", contentParts);
-        Map<String, Object> sysMsg = Map.of("role", "system", "content",
-                List.of(Map.of("text", systemPrompt == null ? "" : systemPrompt)));
+        Map<String, Object> sysMsg =
+                Map.of("role", "system", "content", List.of(Map.of("text", systemPrompt == null ? "" : systemPrompt)));
         Map<String, Object> input = Map.of("messages", List.of(sysMsg, userMsg));
         Map<String, Object> parameters = Map.of("max_output_tokens", maxTokens);
         Map<String, Object> body = Map.of("model", model, "input", input, "parameters", parameters);
 
         String url = baseUrl.replaceAll("/$", "") + MULTIMODAL_PATH;
-        logger.info("[识花直连] model={} url={} 图片字节={} system长度={}",
-                model, url, jpegBytesList.get(0).length, systemPrompt == null ? 0 : systemPrompt.length());
+        logger.info(
+                "[识花直连] model={} url={} 图片字节={} system长度={}",
+                model,
+                url,
+                jpegBytesList.get(0).length,
+                systemPrompt == null ? 0 : systemPrompt.length());
         String raw;
         try {
-            raw = clientFor(timeoutMs).post()
+            raw = clientFor(timeoutMs)
+                    .post()
                     .uri(url)
                     .header("Authorization", "Bearer " + apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -134,7 +142,9 @@ public class DashScopeVisionClient {
                     .body(String.class);
         } catch (HttpClientErrorException e) {
             String msg = e.getResponseBodyAsString();
-            logger.warn("[识花直连] HTTP {}: {}", e.getStatusCode().value(),
+            logger.warn(
+                    "[识花直连] HTTP {}: {}",
+                    e.getStatusCode().value(),
                     msg == null ? "" : msg.substring(0, Math.min(200, msg.length())));
             throw new AiCallException(e.getStatusCode().value(), "模型调用失败：" + extractError(msg));
         } catch (HttpServerErrorException e) {
@@ -149,8 +159,8 @@ public class DashScopeVisionClient {
             if (err != null && !"200".equals(err.asText()) && root.has("message")) {
                 throw new AiCallException(502, "模型返回错误：" + root.get("message").asText());
             }
-            JsonNode content = root.path("output").path("choices").path(0)
-                    .path("message").path("content");
+            JsonNode content =
+                    root.path("output").path("choices").path(0).path("message").path("content");
             StringBuilder sb = new StringBuilder();
             if (content.isArray()) {
                 for (JsonNode node : content) {
@@ -188,5 +198,4 @@ public class DashScopeVisionClient {
         }
         return body.substring(0, Math.min(120, body.length()));
     }
-
 }

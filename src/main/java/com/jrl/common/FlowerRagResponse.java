@@ -8,18 +8,17 @@ import java.util.Map;
  */
 public class FlowerRagResponse {
 
-    private String flowerName;          // 识花得到的花名
-    private String combinedAnswer;      // 组合答案（"这是什么 + 怎么养 + 有无毒性"）
-    private String knowMoreAnswer;      // 知识库原始答案
+    private String flowerName; // 识花得到的花名
+    private String combinedAnswer; // 组合答案（"这是什么 + 怎么养 + 有无毒性"）
+    private String knowMoreAnswer; // 知识库原始答案
     private List<Map<String, Object>> references;
-    private long recognizeMs;           // 识花阶段耗时
-    private long ragMs;                 // 知识库阶段耗时
+    private long recognizeMs; // 识花阶段耗时
+    private long ragMs; // 知识库阶段耗时
     private long totalMs;
-    private boolean knowledgeHit;       // 知识库是否命中
+    private boolean knowledgeHit; // 知识库是否命中
     private String traceId;
 
-    public FlowerRagResponse() {
-    }
+    public FlowerRagResponse() {}
 
     public String getFlowerName() {
         return flowerName;

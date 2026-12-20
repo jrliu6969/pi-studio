@@ -1,16 +1,15 @@
 package com.jrl.rag2;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.KeyValueStore;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class Bm25PersistenceTest {
 
@@ -19,8 +18,7 @@ class Bm25PersistenceTest {
     void saveAndRestore() {
         KeyValueStore store = new InMemoryKeyValueStore();
         Bm25Index source = new Bm25Index();
-        source.add("o1", "d1", "月季的养护方法，喜阳光充足。",
-                new Document("月季的养护方法，喜阳光充足。", Map.of("filename", "rose.pdf")));
+        source.add("o1", "d1", "月季的养护方法，喜阳光充足。", new Document("月季的养护方法，喜阳光充足。", Map.of("filename", "rose.pdf")));
 
         Bm25Persistence persistence = new Bm25Persistence(source, store, new ObjectMapper());
         persistence.save("o1");
@@ -42,8 +40,11 @@ class Bm25PersistenceTest {
     void parentsRestored() {
         KeyValueStore store = new InMemoryKeyValueStore();
         Bm25Index source = new Bm25Index();
-        Document parent = Document.builder().id("p1").text("父切片：月季养护全文")
-                .metadata(Map.of("filename", "rose.pdf", "chunkLevel", "parent")).build();
+        Document parent = Document.builder()
+                .id("p1")
+                .text("父切片：月季养护全文")
+                .metadata(Map.of("filename", "rose.pdf", "chunkLevel", "parent"))
+                .build();
         source.addParent("o1", "p1", parent);
 
         Bm25Persistence persistence = new Bm25Persistence(source, store, new ObjectMapper());

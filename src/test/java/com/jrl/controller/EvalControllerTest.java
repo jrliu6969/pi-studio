@@ -1,25 +1,28 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.Result;
 import com.jrl.eval.EvalCase;
 import com.jrl.eval.EvalService;
 import com.jrl.feedback.FeedbackRecord;
 import com.jrl.feedback.FeedbackService;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 class EvalControllerTest {
 
-    @Mock private EvalService evalService;
-    @Mock private FeedbackService feedbackService;
+    @Mock
+    private EvalService evalService;
+
+    @Mock
+    private FeedbackService feedbackService;
+
     private EvalController controller;
 
     @BeforeEach

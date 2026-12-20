@@ -1,11 +1,22 @@
 package com.jrl.service.impl;
 
 import com.jrl.cache.ImageCache;
-import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.common.AiCallException;
+import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.service.FlowerService;
 import com.jrl.util.AiErrorResolver;
 import com.jrl.util.MD5Util;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -19,18 +30,6 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 @Service
 public class FlowerServiceImpl implements FlowerService {
@@ -78,10 +77,12 @@ public class FlowerServiceImpl implements FlowerService {
 
     /** 防御性上限：像素过大的图片直接拒绝，避免 ImageIO 解码 OOM。 */
     private static final long MAX_PIXELS = 40_000_000L;
+
     private static final String OUTPUT_FORMAT = "jpg";
 
     /** 失败熔断：连续失败达到阈值后，短时间内直接短路，避免反复触发无效调用与日志刷屏。 */
     private volatile String lastFailureMessage;
+
     private volatile long lastFailureAt;
     private volatile int consecutiveFailures;
     private static final long CIRCUIT_BREAKER_MS = 60_000;
@@ -112,13 +113,16 @@ public class FlowerServiceImpl implements FlowerService {
     private ExecutorService aiExecutor;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setAiExecutor(@org.springframework.beans.factory.annotation.Qualifier("aiCallExecutor")
-                              ExecutorService aiExecutor) {
+    public void setAiExecutor(
+            @org.springframework.beans.factory.annotation.Qualifier("aiCallExecutor") ExecutorService aiExecutor) {
         this.aiExecutor = aiExecutor;
     }
 
-    public FlowerServiceImpl(ChatClient.Builder chatClientBuilder, ImageCache imageCache,
-                             AiErrorResolver errorResolver, ModelOptionsFactory optionsFactory) {
+    public FlowerServiceImpl(
+            ChatClient.Builder chatClientBuilder,
+            ImageCache imageCache,
+            AiErrorResolver errorResolver,
+            ModelOptionsFactory optionsFactory) {
         this.chatClient = chatClientBuilder.build();
         this.imageCache = imageCache;
         this.errorResolver = errorResolver;
@@ -129,8 +133,7 @@ public class FlowerServiceImpl implements FlowerService {
     private void assertNotTooLarge(BufferedImage image) {
         long pixels = (long) image.getWidth() * image.getHeight();
         if (pixels > MAX_PIXELS) {
-            throw new IllegalArgumentException("图片分辨率过高（" + image.getWidth() + "x" + image.getHeight()
-                    + "），请压缩后重试");
+            throw new IllegalArgumentException("图片分辨率过高（" + image.getWidth() + "x" + image.getHeight() + "），请压缩后重试");
         }
     }
 
@@ -181,7 +184,8 @@ public class FlowerServiceImpl implements FlowerService {
         g2d.dispose();
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        javax.imageio.ImageWriter writer = ImageIO.getImageWritersByFormatName(OUTPUT_FORMAT).next();
+        javax.imageio.ImageWriter writer =
+                ImageIO.getImageWritersByFormatName(OUTPUT_FORMAT).next();
         if (writer == null) {
             throw new IOException("服务端不支持 JPEG 编码");
         }
@@ -246,8 +250,11 @@ public class FlowerServiceImpl implements FlowerService {
         assertNotTooLarge(image);
         byte[] compressedImage = compressImage(image);
 
-        logger.debug("图片压缩: {}KB -> {}KB，耗时 {}ms",
-                file.getSize() / 1024, compressedImage.length / 1024, System.currentTimeMillis() - start);
+        logger.debug(
+                "图片压缩: {}KB -> {}KB，耗时 {}ms",
+                file.getSize() / 1024,
+                compressedImage.length / 1024,
+                System.currentTimeMillis() - start);
 
         return callAIWithCache(compressedImage, userQuestion);
     }
@@ -256,8 +263,7 @@ public class FlowerServiceImpl implements FlowerService {
     private String callAIWithCache(byte[] imageBytes, String userQuestion) {
         long start = System.currentTimeMillis();
         String md5 = MD5Util.getMD5(imageBytes);
-        String question = (userQuestion != null && !userQuestion.trim().isEmpty())
-                ? userQuestion : defaultQuestion;
+        String question = (userQuestion != null && !userQuestion.trim().isEmpty()) ? userQuestion : defaultQuestion;
         String cacheKey = md5 + ":" + question;
 
         String cachedResult = imageCache.get(cacheKey);
@@ -272,10 +278,8 @@ public class FlowerServiceImpl implements FlowerService {
 
         // 熔断器：连续失败达阈值后，1 分钟内直接短路，不再打模型、不再刷日志
         long now = System.currentTimeMillis();
-        if (consecutiveFailures >= FAILURE_THRESHOLD
-                && lastFailureAt > 0 && now - lastFailureAt < CIRCUIT_BREAKER_MS) {
-            logger.warn("[识花] 熔断中（连续失败 {} 次，距上次 {}ms），直接返回",
-                    consecutiveFailures, now - lastFailureAt);
+        if (consecutiveFailures >= FAILURE_THRESHOLD && lastFailureAt > 0 && now - lastFailureAt < CIRCUIT_BREAKER_MS) {
+            logger.warn("[识花] 熔断中（连续失败 {} 次，距上次 {}ms），直接返回", consecutiveFailures, now - lastFailureAt);
             throw new AiCallException(503, lastFailureMessage + "（服务已熔断，1 分钟后自动恢复）");
         }
 
@@ -292,15 +296,17 @@ public class FlowerServiceImpl implements FlowerService {
             // 关键：必须把 system 消息直接放进 Prompt。若在 chatClient.prompt(Prompt) 之后
             // 再链式调用 .system(...)，会重建 Prompt 并丢失这里的 options（含 multiModel=true），
             // 导致 SDK 走文本端点、DashScope 报 "url error, please check url"。
-            Prompt prompt = new Prompt(java.util.List.of(
-                    new org.springframework.ai.chat.messages.SystemMessage(systemPrompt), userMessage), options);
+            Prompt prompt = new Prompt(
+                    java.util.List.of(
+                            new org.springframework.ai.chat.messages.SystemMessage(systemPrompt), userMessage),
+                    options);
             // 硬超时保护：底层框架的重试不受我们控制，这里用异步 + 超时兜底，
             // 保证用户最多等 aiTimeoutSeconds 秒就能拿到结果，而不是干等 40 秒。
             // MDC 是 ThreadLocal，异步线程不会自动继承；显式捕获并在工作线程恢复/清理，
             // 保证识花链路日志同样带 traceId，且任务结束后不残留到池化线程。
             final java.util.Map<String, String> mdcSnapshot = com.jrl.common.TraceContext.capture();
-            final boolean isDashScope = routerProperties == null || routerProperties.provider()
-                    == com.jrl.config.model.ModelRouterProperties.Provider.DASHSCOPE;
+            final boolean isDashScope = routerProperties == null
+                    || routerProperties.provider() == com.jrl.config.model.ModelRouterProperties.Provider.DASHSCOPE;
             final boolean useDirect = visionClient != null && isDashScope;
             CompletableFuture<String> future;
             try {
@@ -310,8 +316,9 @@ public class FlowerServiceImpl implements FlowerService {
                         // DashScope 走直连多模态客户端，绕开 SDK 的 options 合并缺陷；
                         // 其他供应商/单测回退到 ChatClient。
                         if (useDirect) {
-                            return visionClient.recognize(modelName, imageBytes, systemPrompt,
-                                    question, maxOutputTokens, (int) (aiTimeoutSeconds * 1000));
+                            return visionClient.recognize(
+                                    modelName, imageBytes, systemPrompt, question, maxOutputTokens, (int)
+                                            (aiTimeoutSeconds * 1000));
                         }
                         return chatClient.prompt(prompt).call().content();
                     } finally {
@@ -338,8 +345,7 @@ public class FlowerServiceImpl implements FlowerService {
                 }
                 consecutiveFailures++;
                 lastFailureAt = System.currentTimeMillis();
-                logger.warn("[识花] 调用超时（连续失败 {} 次）: 已等待 {}ms",
-                        consecutiveFailures, System.currentTimeMillis() - start);
+                logger.warn("[识花] 调用超时（连续失败 {} 次）: 已等待 {}ms", consecutiveFailures, System.currentTimeMillis() - start);
                 if (consecutiveFailures >= FAILURE_THRESHOLD) {
                     logger.warn("[识花] 已触发熔断：1 分钟内不再调用模型");
                 }
@@ -353,8 +359,7 @@ public class FlowerServiceImpl implements FlowerService {
                     throw new AiCallException(code, friendly);
                 }
                 lastFailureMessage = "模型响应超时（超过 " + aiTimeoutSeconds + " 秒）";
-                throw new AiCallException(504,
-                        "模型响应超时（超过 " + aiTimeoutSeconds + " 秒），请稍后重试或检查网络");
+                throw new AiCallException(504, "模型响应超时（超过 " + aiTimeoutSeconds + " 秒），请稍后重试或检查网络");
             } catch (ExecutionException e) {
                 Throwable cause = e.getCause() != null ? e.getCause() : e;
                 if (cause instanceof AiCallException) {
@@ -372,9 +377,7 @@ public class FlowerServiceImpl implements FlowerService {
             if (result == null || result.trim().isEmpty()) {
                 result = "未能识别出花卉，请换一张清晰的照片试试";
             } else {
-                result = result.trim()
-                        .replaceAll("[。．，、！？\\s]+$", "")
-                        .replaceAll("^[\"']|[\"']$", "");
+                result = result.trim().replaceAll("[。．，、！？\\s]+$", "").replaceAll("^[\"']|[\"']$", "");
                 if (result.length() > 200) {
                     result = result.substring(0, 200) + "...";
                 }
@@ -406,11 +409,18 @@ public class FlowerServiceImpl implements FlowerService {
             lastFailureAt = System.currentTimeMillis();
 
             if (permanent) {
-                logger.error("[识花] 配置/权限错误（重试无效）: {} | 模型={} | 连续失败={} | 耗时={}ms",
-                        friendly, modelName, consecutiveFailures, System.currentTimeMillis() - start);
+                logger.error(
+                        "[识花] 配置/权限错误（重试无效）: {} | 模型={} | 连续失败={} | 耗时={}ms",
+                        friendly,
+                        modelName,
+                        consecutiveFailures,
+                        System.currentTimeMillis() - start);
             } else {
-                logger.warn("[识花] 调用失败: {} | 连续失败={} | 耗时={}ms",
-                        friendly, consecutiveFailures, System.currentTimeMillis() - start);
+                logger.warn(
+                        "[识花] 调用失败: {} | 连续失败={} | 耗时={}ms",
+                        friendly,
+                        consecutiveFailures,
+                        System.currentTimeMillis() - start);
             }
             if (consecutiveFailures >= FAILURE_THRESHOLD) {
                 logger.warn("[识花] 已触发熔断：1 分钟内不再调用模型，避免无效重试与日志刷屏");

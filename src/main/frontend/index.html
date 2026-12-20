@@ -165,6 +165,7 @@ a{color:inherit}
 .setup-body{font-size:12.5px;color:var(--ink-soft);line-height:1.75;margin-top:3px}
 .setup-body code{background:rgba(86,116,90,.12);color:#3d5a41;padding:1px 5px;border-radius:5px;font-size:12px}
 .setup-extra{font-size:11.5px;color:var(--muted);margin-top:3px}
+.setup-card.flash{border-color:var(--accent);box-shadow:0 0 0 3px rgba(191,100,70,.18),0 14px 26px -24px rgba(74,60,40,.55)}
 
 .messages{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 .msg{display:flex;gap:12px;animation:rise .22s ease}
@@ -439,6 +440,16 @@ a{color:inherit}
 </div>
 <div class="toast" id="toast"></div>
 <script>
+(function(){
+  var base=localStorage.getItem('pimode_api_base');
+  if(!base){
+    var idePreview=location.port==='63342';
+    base=(location.protocol.startsWith('http')&&!idePreview)?location.origin:'http://localhost:8080';
+  }
+  document.write('<script src="'+base.replace(/\/$/,'')+'/js/auth.js"><\/script>');
+})();
+</script>
+<script>
 const $=id=>document.getElementById(id);
 const KEY='pimode_api_base';
 const TOKEN_KEY='pimode_auth_token';
@@ -544,6 +555,7 @@ function apiHeaders(extra){
 }
 async function apiFetch(path,opts={}){
   const res=await fetch(apiBase+path,Object.assign({},opts,{headers:apiHeaders(opts.headers)}));
+  if(res.status===401&&window.PIAuth){PIAuth.onUnauthorized();throw new Error('请先登录')}
   let json;try{json=await res.json()}catch(e){throw new Error('响应不是 JSON（HTTP '+res.status+'）')}
   if(!res.ok||json.code!==200)throw new Error(json.message||('HTTP '+res.status));
   return json;
@@ -776,6 +788,7 @@ async function sendQuestion(prefill){
       method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),
       body:JSON.stringify(body),signal:controller.signal
     });
+    if(res.status===401){if(window.PIAuth)PIAuth.onUnauthorized();throw new Error('登录已失效，请重新登录')}
     reached=true;
     const ct=res.headers.get('content-type')||'';
     if(!ct.includes('text/event-stream')){
@@ -831,10 +844,12 @@ async function sendQuestion(prefill){
       el._answer.innerHTML=renderMarkdown(answer||'（已停止生成）');
       toast('已停止生成');
     }else{
+      const errMsg=e.message||'未知错误';
+      if(String(errMsg).includes('尚未配置模型 API Key'))highlightSetupCard();
       el._answer.classList.remove('typing');
       el.classList.add('error');
-      el._answer.innerHTML='<div class="err">没能回答上来：'+escapeHtml(e.message||'未知错误')+'</div>';
-      toast(e.message||'请求失败','err');
+      el._answer.innerHTML='<div class="err">没能回答上来：'+escapeHtml(errMsg)+'</div>';
+      toast(errMsg,'err');
     }
   }finally{
     abortController=null;
@@ -956,14 +971,18 @@ if($('kbUploadBtn'))$('kbUploadBtn').addEventListener('click',async()=>{
       await loadCategories();
       toast('文档已加入知识库');
     }else if(last.status==='FAILED'){
-      kbSetStatus('入库失败：'+(last.error||'未知错误'),true);
+      const failMsg=last.error||'未知错误';
+      if(String(failMsg).includes('尚未配置模型 API Key'))highlightSetupCard();
+      kbSetStatus('入库失败：'+failMsg,true);
       toast('入库失败','err');
     }else{
       kbSetStatus('任务仍在处理中，可稍后重新打开知识库查看结果');
     }
   }catch(e){
-    kbSetStatus('入库失败：'+(e.message||'未知错误'),true);
-    toast(e.message||'入库失败','err');
+    const failMsg=e.message||'未知错误';
+    if(String(failMsg).includes('尚未配置模型 API Key'))highlightSetupCard();
+    kbSetStatus('入库失败：'+failMsg,true);
+    toast(failMsg||'入库失败','err');
   }finally{btn.disabled=false;btn.textContent='上传并入库'}
 });
 
@@ -980,13 +999,26 @@ async function pingHealth(){
 
 /* ---------- 首次使用就绪引导 ---------- */
 let setupInfo=null;
+function setupExtra(){
+  return '<div class="setup-extra">修改 .env 后：本机启动请重启应用再刷新本页；Docker Compose 请执行 <code>docker compose up -d</code>（或 <code>docker restart 容器名</code>）后再刷新。也可以先浏览界面，或按 README 切换到本地 Ollama 模型。</div>';
+}
 function renderSetupCard(){
   const card=$('setupCard'),body=$('setupBody');if(!card||!body)return;
   if(!setupInfo||setupInfo.modelConfigured){card.hidden=true;return}
-  const hint=setupInfo.setupHint||'还没有配置模型 Key：在项目根目录 .env 中填写模型 Key 后重新启动应用即可问答。';
-  body.innerHTML=escapeHtml(hint).replace(/DASHSCOPE_API_KEY|OPENAI_API_KEY/g,'<code>$&</code>')+
-    '<div class="setup-extra">重启后刷新本页生效。也可以先浏览界面，或按 README 切换到本地 Ollama 模型。</div>';
+  const hint=setupInfo.setupHint||'尚未配置模型 API Key：请在项目根目录 .env 填写 DASHSCOPE_API_KEY 后重启应用（或改用本地 Ollama）。';
+  body.innerHTML=escapeHtml(hint).replace(/DASHSCOPE_API_KEY|OPENAI_API_KEY/g,'<code>$&</code>')+setupExtra();
   card.hidden=false;
+}
+function highlightSetupCard(){
+  const card=$('setupCard'),body=$('setupBody');if(!card||!body)return;
+  if(setupInfo&&!setupInfo.modelConfigured){renderSetupCard()}
+  else{
+    body.innerHTML='尚未配置模型 API Key（或模型未装配）：请在项目根目录 <code>.env</code> 填写 <code>DASHSCOPE_API_KEY</code> 后重启应用（或改用本地 Ollama）。'+setupExtra();
+    card.hidden=false;
+  }
+  card.classList.add('flash');
+  clearTimeout(card._t);card._t=setTimeout(()=>card.classList.remove('flash'),2600);
+  card.scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function loadReadiness(){
   try{setupInfo=await apiData('/system/readiness');renderSetupCard()}catch(e){/* 旧版后端或离线时静默 */}
@@ -994,11 +1026,21 @@ async function loadReadiness(){
 
 setGreeting();
 syncServerLinks();
-pingHealth();
-loadReadiness();
-loadConversations();
-loadCategories();
-$('input').focus();
+async function boot(){
+  const st=await PIAuth.ensure(apiBase,{onAuthed:()=>location.reload()});
+  if(st.enabled&&!st.authenticated){
+    $('statusDot').className='status-dot';
+    $('statusText').textContent='需要登录';
+    $('convList').innerHTML='<div class="conv-empty">登录后查看对话记录</div>';
+    return;
+  }
+  pingHealth();
+  loadReadiness();
+  loadConversations();
+  loadCategories();
+  $('input').focus();
+}
+boot();
 </script>
 </body>
 </html>

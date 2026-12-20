@@ -1,9 +1,9 @@
 package com.jrl.common;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Result 统一契约测试：前端依赖 code 判定成功/失败，须锁死各工厂方法的码值。 */
 class ResultTest {

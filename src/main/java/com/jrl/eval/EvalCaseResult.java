@@ -15,36 +15,91 @@ public class EvalCaseResult {
     private long latencyMs;
     private String error;
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getQuestion() { return question; }
-    public void setQuestion(String question) { this.question = question; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getExpectKeyword() { return expectKeyword; }
-    public void setExpectKeyword(String expectKeyword) { this.expectKeyword = expectKeyword; }
+    public String getQuestion() {
+        return question;
+    }
 
-    public String getAnswer() { return answer; }
-    public void setAnswer(String answer) { this.answer = answer; }
+    public void setQuestion(String question) {
+        this.question = question;
+    }
 
-    public int getReferenceCount() { return referenceCount; }
-    public void setReferenceCount(int referenceCount) { this.referenceCount = referenceCount; }
+    public String getExpectKeyword() {
+        return expectKeyword;
+    }
 
-    public Boolean getRetrievalHit() { return retrievalHit; }
-    public void setRetrievalHit(Boolean retrievalHit) { this.retrievalHit = retrievalHit; }
+    public void setExpectKeyword(String expectKeyword) {
+        this.expectKeyword = expectKeyword;
+    }
 
-    public Double getCitationCoverage() { return citationCoverage; }
-    public void setCitationCoverage(Double citationCoverage) { this.citationCoverage = citationCoverage; }
+    public String getAnswer() {
+        return answer;
+    }
 
-    public Double getAnswerRelevance() { return answerRelevance; }
-    public void setAnswerRelevance(Double answerRelevance) { this.answerRelevance = answerRelevance; }
+    public void setAnswer(String answer) {
+        this.answer = answer;
+    }
 
-    public Double getFaithfulnessProxy() { return faithfulnessProxy; }
-    public void setFaithfulnessProxy(Double faithfulnessProxy) { this.faithfulnessProxy = faithfulnessProxy; }
+    public int getReferenceCount() {
+        return referenceCount;
+    }
 
-    public long getLatencyMs() { return latencyMs; }
-    public void setLatencyMs(long latencyMs) { this.latencyMs = latencyMs; }
+    public void setReferenceCount(int referenceCount) {
+        this.referenceCount = referenceCount;
+    }
 
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
+    public Boolean getRetrievalHit() {
+        return retrievalHit;
+    }
+
+    public void setRetrievalHit(Boolean retrievalHit) {
+        this.retrievalHit = retrievalHit;
+    }
+
+    public Double getCitationCoverage() {
+        return citationCoverage;
+    }
+
+    public void setCitationCoverage(Double citationCoverage) {
+        this.citationCoverage = citationCoverage;
+    }
+
+    public Double getAnswerRelevance() {
+        return answerRelevance;
+    }
+
+    public void setAnswerRelevance(Double answerRelevance) {
+        this.answerRelevance = answerRelevance;
+    }
+
+    public Double getFaithfulnessProxy() {
+        return faithfulnessProxy;
+    }
+
+    public void setFaithfulnessProxy(Double faithfulnessProxy) {
+        this.faithfulnessProxy = faithfulnessProxy;
+    }
+
+    public long getLatencyMs() {
+        return latencyMs;
+    }
+
+    public void setLatencyMs(long latencyMs) {
+        this.latencyMs = latencyMs;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
+    }
 }

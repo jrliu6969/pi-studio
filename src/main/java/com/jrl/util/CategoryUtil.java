@@ -14,8 +14,7 @@ public final class CategoryUtil {
     public static final String DEFAULT = "通用";
     private static final Pattern SAFE = Pattern.compile("^[\\u4e00-\\u9fffA-Za-z0-9_-]{1,20}$");
 
-    private CategoryUtil() {
-    }
+    private CategoryUtil() {}
 
     public static String normalize(String category) {
         if (category == null || category.isBlank()) {

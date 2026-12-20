@@ -1,13 +1,13 @@
 package com.jrl.config.model;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.ai.openai.OpenAiChatOptions;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * ModelOptionsFactory 纯单元测试：验证按供应商构造正确的 ChatOptions。
@@ -57,8 +57,7 @@ class ModelOptionsFactoryTest {
     void openai_chat_noCrossProviderModel() {
         ChatOptions o = factoryFor("openai").chatOptions(null, 0.5);
         assertInstanceOf(OpenAiChatOptions.class, o);
-        assertNotEquals("app-chat-model", o.getModel(),
-                "非 dashscope 供应商不应使用 app.chat-model 默认值");
+        assertNotEquals("app-chat-model", o.getModel(), "非 dashscope 供应商不应使用 app.chat-model 默认值");
     }
 
     @Test
@@ -97,8 +96,7 @@ class ModelOptionsFactoryTest {
     void openai_vision() {
         ChatOptions o = factoryFor("openai").visionOptions("qwen3-vl-plus", 0.1, 200);
         assertInstanceOf(OpenAiChatOptions.class, o);
-        assertNotEquals("qwen3-vl-plus", o.getModel(),
-                "非 dashscope 不应接收 dashscope 的模型名");
+        assertNotEquals("qwen3-vl-plus", o.getModel(), "非 dashscope 不应接收 dashscope 的模型名");
         assertEquals(200, o.getMaxTokens());
     }
 

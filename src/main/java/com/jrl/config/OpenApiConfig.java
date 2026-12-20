@@ -12,11 +12,12 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI pimodeOpenAPI() {
-        return new OpenAPI().info(new Info()
-                .title("PI Studio API")
-                .version("1.0.0")
-                .description("统一问答、知识库 RAG、拍照识别、AI Agent、多模态与运维接口。"
-                        + "响应体统一为 Result<T>{code,message,data,timestamp,traceId}。")
-                .contact(new Contact().name("PI Studio")));
+        return new OpenAPI()
+                .info(new Info()
+                        .title("PI Studio API")
+                        .version("1.0.0")
+                        .description("统一问答、知识库 RAG、拍照识别、AI Agent、多模态与运维接口。"
+                                + "响应体统一为 Result<T>{code,message,data,timestamp,traceId}。")
+                        .contact(new Contact().name("PI Studio")));
     }
 }

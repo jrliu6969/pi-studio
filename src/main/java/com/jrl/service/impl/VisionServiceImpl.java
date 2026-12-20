@@ -5,6 +5,20 @@ import com.jrl.common.TraceContext;
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.service.VisionService;
 import com.jrl.util.AiErrorResolver;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -19,21 +33,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * 通用视觉服务实现：自定义 systemPrompt 的图片问答、多图对比、OCR。
@@ -98,14 +97,13 @@ public class VisionServiceImpl implements VisionService {
     private ExecutorService aiExecutor;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setAiExecutor(@org.springframework.beans.factory.annotation.Qualifier("aiCallExecutor")
-                              ExecutorService aiExecutor) {
+    public void setAiExecutor(
+            @org.springframework.beans.factory.annotation.Qualifier("aiCallExecutor") ExecutorService aiExecutor) {
         this.aiExecutor = aiExecutor;
     }
 
-    public VisionServiceImpl(ChatClient.Builder chatClientBuilder,
-                             ModelOptionsFactory optionsFactory,
-                             AiErrorResolver errorResolver) {
+    public VisionServiceImpl(
+            ChatClient.Builder chatClientBuilder, ModelOptionsFactory optionsFactory, AiErrorResolver errorResolver) {
         this.chatClient = chatClientBuilder.build();
         this.optionsFactory = optionsFactory;
         this.errorResolver = errorResolver;
@@ -149,11 +147,14 @@ public class VisionServiceImpl implements VisionService {
                 pages++;
             }
             if (total > limit) {
-                sb.append("\n\n（文档共 ").append(total).append(" 页，已识别前 ").append(limit).append(" 页）");
+                sb.append("\n\n（文档共 ")
+                        .append(total)
+                        .append(" 页，已识别前 ")
+                        .append(limit)
+                        .append(" 页）");
             }
         }
-        logger.info("[视觉] PDF OCR 完成 页数={}/{} 耗时={}ms", pages,
-                pages, System.currentTimeMillis() - start);
+        logger.info("[视觉] PDF OCR 完成 页数={}/{} 耗时={}ms", pages, pages, System.currentTimeMillis() - start);
         return sb.toString().trim();
     }
 
@@ -177,17 +178,17 @@ public class VisionServiceImpl implements VisionService {
             for (byte[] jpeg : jpegBytesList) {
                 medias.add(new Media(MediaType.IMAGE_JPEG, new ByteArrayResource(jpeg)));
             }
-            UserMessage userMessage = UserMessage.builder()
-                    .text(effectiveQuestion)
-                    .media(medias)
-                    .build();
+            UserMessage userMessage =
+                    UserMessage.builder().text(effectiveQuestion).media(medias).build();
             ChatOptions options = optionsFactory.visionOptions(modelName, temperature, maxOutputTokens);
-            Prompt prompt = new Prompt(java.util.List.of(
-                    new org.springframework.ai.chat.messages.SystemMessage(systemPrompt), userMessage), options);
+            Prompt prompt = new Prompt(
+                    java.util.List.of(
+                            new org.springframework.ai.chat.messages.SystemMessage(systemPrompt), userMessage),
+                    options);
 
             final Map<String, String> mdcSnapshot = TraceContext.capture();
-            final boolean isDashScope = routerProperties == null || routerProperties.provider()
-                    == com.jrl.config.model.ModelRouterProperties.Provider.DASHSCOPE;
+            final boolean isDashScope = routerProperties == null
+                    || routerProperties.provider() == com.jrl.config.model.ModelRouterProperties.Provider.DASHSCOPE;
             final boolean useDirect = visionClient != null && isDashScope;
             CompletableFuture<String> future;
             try {
@@ -196,8 +197,9 @@ public class VisionServiceImpl implements VisionService {
                     TraceContext.restore(mdcSnapshot);
                     try {
                         if (useDirect) {
-                            return visionClient.recognizeMulti(modelName, jpegBytesList,
-                                    systemPrompt, effectiveQuestion, maxOutputTokens, (int) (timeoutSeconds * 1000));
+                            return visionClient.recognizeMulti(
+                                    modelName, jpegBytesList, systemPrompt, effectiveQuestion, maxOutputTokens, (int)
+                                            (timeoutSeconds * 1000));
                         }
                         return chatClient.prompt(prompt).call().content();
                     } finally {
@@ -260,8 +262,7 @@ public class VisionServiceImpl implements VisionService {
         }
         long pixels = (long) original.getWidth() * original.getHeight();
         if (pixels > MAX_PIXELS) {
-            throw new IOException("图片分辨率过高（" + original.getWidth() + "x" + original.getHeight()
-                    + "），请压缩后重试");
+            throw new IOException("图片分辨率过高（" + original.getWidth() + "x" + original.getHeight() + "），请压缩后重试");
         }
         int width = original.getWidth();
         int height = original.getHeight();
@@ -278,7 +279,8 @@ public class VisionServiceImpl implements VisionService {
         g.dispose();
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        javax.imageio.ImageWriter writer = ImageIO.getImageWritersByFormatName(OUTPUT_FORMAT).next();
+        javax.imageio.ImageWriter writer =
+                ImageIO.getImageWritersByFormatName(OUTPUT_FORMAT).next();
         if (writer == null) {
             throw new IOException("服务端不支持 JPEG 编码");
         }

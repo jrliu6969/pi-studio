@@ -3,8 +3,7 @@ package com.jrl.util;
 /** PDF 解析异常辅助：识别需要密码的加密 PDF，转为用户可读提示。 */
 public final class PdfErrorUtil {
 
-    private PdfErrorUtil() {
-    }
+    private PdfErrorUtil() {}
 
     public static boolean isEncrypted(Throwable e) {
         Throwable cur = e;

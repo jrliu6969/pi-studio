@@ -1,9 +1,8 @@
 package com.jrl.common;
 
-import org.slf4j.MDC;
-
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.MDC;
 
 /**
  * 链路追踪上下文：基于 SLF4J MDC 在线程内保存 traceId。
@@ -15,8 +14,7 @@ public final class TraceContext {
     public static final String HEADER = "X-Trace-Id";
     private static final int MAX_LENGTH = 64;
 
-    private TraceContext() {
-    }
+    private TraceContext() {}
 
     /** 当前线程的 traceId，未设置时返回 null。 */
     public static String current() {

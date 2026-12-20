@@ -9,17 +9,16 @@ import com.jrl.service.AdvancedRagService;
 import com.jrl.service.FlowerService;
 import com.jrl.service.MultimodalService;
 import com.jrl.service.VisionService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 多模态编排层：把已验证的识花、RAG、视觉能力串起来，不重复实现模型调用。
@@ -39,9 +38,8 @@ public class MultimodalServiceImpl implements MultimodalService {
     @Value("${flower.model:qwen3-vl-plus}")
     private String visionModel;
 
-    public MultimodalServiceImpl(FlowerService flowerService,
-                                 AdvancedRagService advancedRagService,
-                                 VisionService visionService) {
+    public MultimodalServiceImpl(
+            FlowerService flowerService, AdvancedRagService advancedRagService, VisionService visionService) {
         this.flowerService = flowerService;
         this.advancedRagService = advancedRagService;
         this.visionService = visionService;
@@ -55,8 +53,7 @@ public class MultimodalServiceImpl implements MultimodalService {
 
         // 阶段①：识花。复用现有服务（压缩/缓存/熔断/超时一应具备）。
         long r0 = System.currentTimeMillis();
-        String flowerName = flowerService.recognizeFlowerByMultipartFile(
-                file, "这朵花是什么品种？只回复花的中文名称，不确定回复未知。");
+        String flowerName = flowerService.recognizeFlowerByMultipartFile(file, "这朵花是什么品种？只回复花的中文名称，不确定回复未知。");
         out.setRecognizeMs(System.currentTimeMillis() - r0);
         if (flowerName == null || flowerName.isBlank() || isRecognitionFailure(flowerName)) {
             out.setFlowerName(flowerName == null ? "" : flowerName);
@@ -78,10 +75,8 @@ public class MultimodalServiceImpl implements MultimodalService {
         AnswerResponse rag = advancedRagService.askWithOrgan(ragQuestion, organId, List.of());
         out.setRagMs(System.currentTimeMillis() - g0);
 
-        String ragAnswer = rag != null && rag.getAnswer() != null
-                ? rag.getAnswer() : "根据已知信息无法回答";
-        boolean hit = !"根据已知信息无法回答".equals(ragAnswer)
-                && !"未能识别".equals(ragAnswer);
+        String ragAnswer = rag != null && rag.getAnswer() != null ? rag.getAnswer() : "根据已知信息无法回答";
+        boolean hit = !"根据已知信息无法回答".equals(ragAnswer) && !"未能识别".equals(ragAnswer);
         out.setKnowledgeHit(hit);
         out.setKnowMoreAnswer(ragAnswer);
         out.setReferences(rag != null && rag.getReferences() != null ? rag.getReferences() : List.of());
@@ -93,13 +88,19 @@ public class MultimodalServiceImpl implements MultimodalService {
             combined.append("📚 知识库补充：\n").append(ragAnswer);
         } else {
             combined.append("📚 知识库暂无该植物的养护资料，以下是基于识别结果的提示：\n")
-                    .append("已识别为「").append(flowerName.trim())
+                    .append("已识别为「")
+                    .append(flowerName.trim())
                     .append("」，建议补充相关资料到知识库后再查询养护与毒性信息。");
         }
         out.setCombinedAnswer(combined.toString());
         out.setTotalMs(System.currentTimeMillis() - t0);
-        logger.info("[多模态] 识花联动完成 花名={} 知识命中={} 识花={}ms RAG={}ms traceId={}",
-                flowerName, hit, out.getRecognizeMs(), out.getRagMs(), out.getTraceId());
+        logger.info(
+                "[多模态] 识花联动完成 花名={} 知识命中={} 识花={}ms RAG={}ms traceId={}",
+                flowerName,
+                hit,
+                out.getRecognizeMs(),
+                out.getRagMs(),
+                out.getTraceId());
         return out;
     }
 

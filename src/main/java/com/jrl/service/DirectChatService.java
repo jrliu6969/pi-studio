@@ -2,6 +2,10 @@ package com.jrl.service;
 
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.observability.AiUsageMeter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -9,11 +13,6 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 纯模型直接回答：不访问向量库/知识库，Qdrant 离线也能正常对话。
@@ -45,7 +44,8 @@ public class DirectChatService {
         }
         List<Message> messages = buildMessages(question, history);
         try {
-            String answer = chatClient.prompt()
+            String answer = chatClient
+                    .prompt()
                     .system(SYSTEM)
                     .messages(messages)
                     .options(optionsFactory.chatOptions(null, 0.7).mutate())
@@ -70,7 +70,8 @@ public class DirectChatService {
         }
         List<Message> messages = buildMessages(question, history);
         AtomicBoolean recorded = new AtomicBoolean(false);
-        return chatClient.prompt()
+        return chatClient
+                .prompt()
                 .system(SYSTEM)
                 .messages(messages)
                 .options(optionsFactory.chatOptions(null, 0.7).mutate())

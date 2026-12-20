@@ -9,6 +9,13 @@ import com.jrl.rag2.HybridRetriever;
 import com.jrl.util.CategoryUtil;
 import com.jrl.util.HashUtil;
 import com.jrl.util.TenantValidator;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -19,14 +26,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 深度思考实现（不执行任何系统命令）：
@@ -99,9 +98,11 @@ public class DeepThinkServiceImpl implements DeepThinkService {
     @Value("${app.deep-think.max-revision-rounds:1}")
     private int maxRevisionRounds;
 
-    public DeepThinkServiceImpl(ChatClient.Builder builder, ModelOptionsFactory optionsFactory,
-                                HybridRetriever retriever,
-                                @Qualifier("aiCallExecutor") ExecutorService executor) {
+    public DeepThinkServiceImpl(
+            ChatClient.Builder builder,
+            ModelOptionsFactory optionsFactory,
+            HybridRetriever retriever,
+            @Qualifier("aiCallExecutor") ExecutorService executor) {
         this.chatClient = builder.build();
         this.optionsFactory = optionsFactory;
         this.retriever = retriever;
@@ -114,8 +115,8 @@ public class DeepThinkServiceImpl implements DeepThinkService {
     }
 
     @Override
-    public Flux<ChatStreamEvent> think(String question, String organId, List<String> categories,
-                                       List<Map<String, String>> history) {
+    public Flux<ChatStreamEvent> think(
+            String question, String organId, List<String> categories, List<Map<String, String>> history) {
         return Flux.defer(() -> {
             if (question == null || question.isBlank()) {
                 return Flux.just(ChatStreamEvent.error(null, "问题不能为空"));
@@ -146,9 +147,13 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         });
     }
 
-    private void runThink(String question, String tenant, List<String> categories,
-                          List<Map<String, String>> history,
-                          Sinks.Many<ChatStreamEvent> sink, AtomicBoolean cancelled) {
+    private void runThink(
+            String question,
+            String tenant,
+            List<String> categories,
+            List<Map<String, String>> history,
+            Sinks.Many<ChatStreamEvent> sink,
+            AtomicBoolean cancelled) {
         try {
             if (usageMeter != null) {
                 usageMeter.ensureAllowed();
@@ -166,18 +171,25 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             String codeOutput = "";
             if (planResult.python() != null && !planResult.python().isBlank()) {
                 if (codeExecutionService == null || !codeExecutionService.isEnabled()) {
-                    emit(sink, cancelled, ChatStreamEvent.step("code", "代码计算", "done",
-                            "检测到需要计算，但代码工具未启用（设置 CODE_TOOL_ENABLED=true 可开启）"));
+                    emit(
+                            sink,
+                            cancelled,
+                            ChatStreamEvent.step(
+                                    "code", "代码计算", "done", "检测到需要计算，但代码工具未启用（设置 CODE_TOOL_ENABLED=true 可开启）"));
                 } else {
                     emit(sink, cancelled, ChatStreamEvent.step("code", "代码计算", "running", null));
                     CodeExecutionService.CodeResult codeResult = codeExecutionService.execute(planResult.python());
                     if (codeResult.success()) {
                         codeOutput = "\n\n【代码执行结果】\n" + clip(codeResult.output(), 2000) + "\n";
-                        emit(sink, cancelled, ChatStreamEvent.step("code", "代码计算", "done",
-                                "计算完成：" + clip(codeResult.output(), 160)));
+                        emit(
+                                sink,
+                                cancelled,
+                                ChatStreamEvent.step("code", "代码计算", "done", "计算完成：" + clip(codeResult.output(), 160)));
                     } else {
-                        emit(sink, cancelled, ChatStreamEvent.step("code", "代码计算", "done",
-                                "计算失败：" + clip(codeResult.error(), 160)));
+                        emit(
+                                sink,
+                                cancelled,
+                                ChatStreamEvent.step("code", "代码计算", "done", "计算失败：" + clip(codeResult.error(), 160)));
                     }
                 }
             }
@@ -186,19 +198,26 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             String shellOutput = "";
             if (planResult.shell() != null && !planResult.shell().isBlank()) {
                 if (shellCommandService == null || !shellCommandService.isEnabled()) {
-                    emit(sink, cancelled, ChatStreamEvent.step("shell", "命令执行", "done",
-                            "检测到需要执行命令，但命令工具未启用（设置 SHELL_TOOL_ENABLED=true 可开启）"));
+                    emit(
+                            sink,
+                            cancelled,
+                            ChatStreamEvent.step(
+                                    "shell", "命令执行", "done", "检测到需要执行命令，但命令工具未启用（设置 SHELL_TOOL_ENABLED=true 可开启）"));
                 } else {
                     emit(sink, cancelled, ChatStreamEvent.step("shell", "命令执行", "running", null));
                     ShellCommandService.CommandResult cmdResult = shellCommandService.execute(planResult.shell());
                     if (cmdResult.success()) {
                         shellOutput = "\n\n【命令执行结果】$ " + clip(cmdResult.command(), 160) + "\n"
                                 + clip(cmdResult.output(), 1500) + "\n";
-                        emit(sink, cancelled, ChatStreamEvent.step("shell", "命令执行", "done",
-                                "执行完成：" + clip(cmdResult.output(), 160)));
+                        emit(
+                                sink,
+                                cancelled,
+                                ChatStreamEvent.step("shell", "命令执行", "done", "执行完成：" + clip(cmdResult.output(), 160)));
                     } else {
-                        emit(sink, cancelled, ChatStreamEvent.step("shell", "命令执行", "done",
-                                "执行失败：" + clip(cmdResult.error(), 160)));
+                        emit(
+                                sink,
+                                cancelled,
+                                ChatStreamEvent.step("shell", "命令执行", "done", "执行失败：" + clip(cmdResult.error(), 160)));
                     }
                 }
             }
@@ -208,9 +227,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             List<HybridRetriever.Hit> hits = retrieve(subQuestions, tenant, categories);
             List<Map<String, Object>> references = buildReferences(hits);
             String evidence = buildEvidence(hits) + codeOutput + shellOutput;
-            String retrieveDetail = hits.isEmpty()
-                    ? "知识库暂无直接相关资料，将基于已有知识谨慎回答"
-                    : "找到 " + hits.size() + " 条相关资料";
+            String retrieveDetail = hits.isEmpty() ? "知识库暂无直接相关资料，将基于已有知识谨慎回答" : "找到 " + hits.size() + " 条相关资料";
             emit(sink, cancelled, ChatStreamEvent.step("retrieve", "检索知识库", "done", retrieveDetail));
             if (!references.isEmpty()) {
                 emit(sink, cancelled, ChatStreamEvent.references(null, references));
@@ -236,12 +253,13 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             emit(sink, cancelled, ChatStreamEvent.step("verify", "自我检查", "running", null));
             VerifyResult verify = verify(question, draft, evidence, history);
             String finalAnswer = (verify.answer() != null && !verify.answer().isBlank())
-                    ? verify.answer().trim() : null;
+                    ? verify.answer().trim()
+                    : null;
             String verifyDetail = verify.issues().isEmpty()
                     ? "未发现明显问题"
                     : "发现 " + verify.issues().size() + " 处可改进"
-                    + (finalAnswer != null ? "并已修正：" : "，将补充查证后修订：")
-                    + clip(String.join("；", verify.issues()), 180);
+                            + (finalAnswer != null ? "并已修正：" : "，将补充查证后修订：")
+                            + clip(String.join("；", verify.issues()), 180);
             emit(sink, cancelled, ChatStreamEvent.step("verify", "自我检查", "done", verifyDetail));
             if (cancelled.get()) {
                 sink.tryEmitComplete();
@@ -278,9 +296,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
                     if (!revised.isBlank()) {
                         currentDraft = revised.trim();
                     }
-                    String detail = added > 0
-                            ? "补充 " + added + " 条资料并完成修订"
-                            : "已根据审稿意见完成修订";
+                    String detail = added > 0 ? "补充 " + added + " 条资料并完成修订" : "已根据审稿意见完成修订";
                     emit(sink, cancelled, ChatStreamEvent.step(stepKey, stepTitle, "done", detail));
                     finalAnswer = currentDraft;
                 }
@@ -341,23 +357,26 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             List<String> out = new ArrayList<>();
             if (arr.isArray()) {
                 for (JsonNode node : arr) {
-                    String text = node.isTextual() ? node.asText() : node.path("question").asText("");
+                    String text = node.isTextual()
+                            ? node.asText()
+                            : node.path("question").asText("");
                     text = text.trim();
                     if (!text.isEmpty() && text.length() <= 200 && !out.contains(text)) {
                         out.add(text);
                     }
                 }
             }
-            String python = root.isObject() && root.has("python") ? root.path("python").asText("") : "";
+            String python =
+                    root.isObject() && root.has("python") ? root.path("python").asText("") : "";
             if (python.length() > 4000) {
                 python = python.substring(0, 4000);
             }
-            String shell = root.isObject() && root.has("shell") ? root.path("shell").asText("") : "";
+            String shell =
+                    root.isObject() && root.has("shell") ? root.path("shell").asText("") : "";
             if (shell.length() > 2000) {
                 shell = shell.substring(0, 2000);
             }
-            return new PlanResult(out, python.isBlank() ? null : python.trim(),
-                    shell.isBlank() ? null : shell.trim());
+            return new PlanResult(out, python.isBlank() ? null : python.trim(), shell.isBlank() ? null : shell.trim());
         } catch (Exception e) {
             return new PlanResult(List.of(), null, null);
         }
@@ -425,8 +444,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         for (int i = 0; i < hits.size(); i++) {
             Document d = hits.get(i).document();
             Map<String, Object> meta = d.getMetadata() == null ? Map.of() : d.getMetadata();
-            sb.append("【").append(i + 1).append("】")
-                    .append(meta.getOrDefault("filename", "未知文档"));
+            sb.append("【").append(i + 1).append("】").append(meta.getOrDefault("filename", "未知文档"));
             if (meta.get("page") != null) {
                 sb.append(" 第").append(meta.get("page")).append("页");
             }
@@ -438,8 +456,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         return sb.toString();
     }
 
-    private List<HybridRetriever.Hit> mergeHits(List<HybridRetriever.Hit> existing,
-                                                List<HybridRetriever.Hit> extra) {
+    private List<HybridRetriever.Hit> mergeHits(List<HybridRetriever.Hit> existing, List<HybridRetriever.Hit> extra) {
         int max = maxEvidence > 0 ? maxEvidence : 6;
         Map<String, HybridRetriever.Hit> merged = new LinkedHashMap<>();
         for (HybridRetriever.Hit hit : existing) {
@@ -468,8 +485,8 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         return d.getId() != null ? d.getId() : HashUtil.sha256(d.getText());
     }
 
-    private String revise(String question, String draft, String evidence, List<String> issues,
-                          List<Map<String, String>> history) {
+    private String revise(
+            String question, String draft, String evidence, List<String> issues, List<Map<String, String>> history) {
         String user = withHistory(history, "【用户问题】\n" + question)
                 + "\n\n【审稿意见】\n- " + String.join("\n- ", issues)
                 + "\n\n【检索资料】\n" + clip(evidence, 6000)
@@ -478,8 +495,8 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         return callChat(REVISE_SYSTEM, user, 0.3, "deep-revise");
     }
 
-    private String draft(String question, List<String> subQuestions, String evidence,
-                         List<Map<String, String>> history) {
+    private String draft(
+            String question, List<String> subQuestions, String evidence, List<Map<String, String>> history) {
         StringBuilder user = new StringBuilder();
         String hist = formatHistory(history);
         if (!hist.isEmpty()) {
@@ -497,8 +514,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         return callChat(DRAFT_SYSTEM, user.toString(), 0.3, "deep-draft");
     }
 
-    private VerifyResult verify(String question, String draft, String evidence,
-                                List<Map<String, String>> history) {
+    private VerifyResult verify(String question, String draft, String evidence, List<Map<String, String>> history) {
         String user = withHistory(history, "【用户问题】\n" + question)
                 + "\n\n【检索资料】\n" + clip(evidence, 6000)
                 + "\n\n【初稿】\n" + clip(draft, 4000);
@@ -519,7 +535,9 @@ public class DeepThinkServiceImpl implements DeepThinkService {
                     }
                 }
             }
-            String answer = root.path("answer").isTextual() ? root.path("answer").asText().trim() : null;
+            String answer = root.path("answer").isTextual()
+                    ? root.path("answer").asText().trim()
+                    : null;
             if (answer != null && answer.isBlank()) {
                 answer = null;
             }
@@ -534,7 +552,8 @@ public class DeepThinkServiceImpl implements DeepThinkService {
             usageMeter.ensureAllowed();
         }
         try {
-            String out = chatClient.prompt()
+            String out = chatClient
+                    .prompt()
                     .system(system)
                     .user(user)
                     .options(optionsFactory.chatOptions(null, temperature).mutate())
@@ -643,9 +662,7 @@ public class DeepThinkServiceImpl implements DeepThinkService {
         return m.length() > 300 ? m.substring(0, 300) + "…" : m;
     }
 
-    private record VerifyResult(List<String> issues, String answer) {
-    }
+    private record VerifyResult(List<String> issues, String answer) {}
 
-    private record PlanResult(List<String> steps, String python, String shell) {
-    }
+    private record PlanResult(List<String> steps, String python, String shell) {}
 }

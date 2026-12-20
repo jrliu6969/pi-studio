@@ -1,10 +1,9 @@
 package com.jrl.agent;
 
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 /**
  * 工具调用轨迹采集器（请求作用域，基于 ThreadLocal）。

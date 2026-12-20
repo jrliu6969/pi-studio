@@ -16,8 +16,7 @@ public final class AiLastError {
     private static volatile String message;
     private static volatile long at;
 
-    private AiLastError() {
-    }
+    private AiLastError() {}
 
     /** RetryListener 捕获到永久性错误时调用。 */
     public static void recordPermanent(String rawMessage, long timestamp) {

@@ -24,7 +24,9 @@ public class StoreConfig {
 
     @Bean(destroyMethod = "close")
     public KeyValueStore keyValueStore(StoreProperties properties) {
-        String type = properties.getType() == null ? "auto" : properties.getType().trim().toLowerCase();
+        String type = properties.getType() == null
+                ? "auto"
+                : properties.getType().trim().toLowerCase();
         if ("memory".equals(type)) {
             logMemoryWarning(properties, "已显式配置 STORE_TYPE=memory");
             return new InMemoryKeyValueStore();
@@ -38,8 +40,12 @@ public class StoreConfig {
         } else {
             try {
                 KeyValueStore mysql = new MysqlKeyValueStore(properties);
-                logger.info("[存储] 当前使用 MySQL 持久化存储：{}:{}/{}（用户 {}）", properties.getHost(),
-                        properties.getPort(), properties.getDatabase(), properties.getUsername());
+                logger.info(
+                        "[存储] 当前使用 MySQL 持久化存储：{}:{}/{}（用户 {}）",
+                        properties.getHost(),
+                        properties.getPort(),
+                        properties.getDatabase(),
+                        properties.getUsername());
                 return mysql;
             } catch (RuntimeException e) {
                 fallbackReason = redact(e.getMessage(), properties.getPassword());
@@ -56,7 +62,9 @@ public class StoreConfig {
         logger.warn("============================================================");
         logger.warn("[存储] 当前使用【本地内存存储】{}", reason == null || reason.isBlank() ? "" : "（原因：" + reason + "）");
         logger.warn("[存储] 重启应用后会话、账号、反馈、文档元数据等业务数据将全部丢失！");
-        logger.warn("[存储] 如需持久化，请准备 MySQL 数据库 {}（建库脚本 src/main/resources/db/create_database.sql，", properties.getDatabase());
+        logger.warn(
+                "[存储] 如需持久化，请准备 MySQL 数据库 {}（建库脚本 src/main/resources/db/create_database.sql，",
+                properties.getDatabase());
         logger.warn("[存储] 表结构 src/main/resources/db/schema.sql 会自动执行），然后设置环境变量 MYSQL_PASSWORD 后重启。");
         logger.warn("[存储] 完整说明见 docs/MYSQL.md；密码只从环境变量/.env 读取，不会写入日志。");
         logger.warn("============================================================");

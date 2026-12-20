@@ -1,9 +1,9 @@
 package com.jrl.config.observability;
 
 import com.jrl.service.FlowerService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,8 +34,7 @@ public class FlowerHealthIndicator implements HealthIndicator {
             Health.Builder builder = flowerService.isCircuitOpen()
                     ? Health.up().withDetail("state", "CIRCUIT_OPEN")
                     : Health.up().withDetail("state", "READY");
-            return builder
-                    .withDetail("model", model)
+            return builder.withDetail("model", model)
                     .withDetail("cacheEntries", flowerService.getCacheSize())
                     .withDetail("consecutiveFailures", flowerService.getConsecutiveFailures())
                     .withDetail("timeoutSeconds", timeoutSeconds)

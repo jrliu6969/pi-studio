@@ -50,8 +50,8 @@ public class RoutingChatModel implements ChatModel {
         try {
             return context.getBean(name, ChatModel.class);
         } catch (Exception e) {
-            throw new IllegalStateException("当前供应商 " + properties.getAiProvider()
-                    + " 的聊天模型未装配（Bean: " + name + "），请检查对应配置", e);
+            throw new IllegalStateException(
+                    "当前供应商 " + properties.getAiProvider() + " 的聊天模型未装配（Bean: " + name + "），请检查对应配置", e);
         }
     }
 

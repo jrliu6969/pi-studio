@@ -1,19 +1,17 @@
 package com.jrl.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.tags.Tag;
-import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 /**
  * Swagger / OpenAPI 中文说明：为所有接口补充中文分组、标题、描述与参数说明，
@@ -22,13 +20,24 @@ import java.util.Set;
 @Configuration
 public class SwaggerChineseConfig {
 
-    private record Doc(String tag, String summary, String description) {
-    }
+    private record Doc(String tag, String summary, String description) {}
 
     private static final List<String> TAG_ORDER = List.of(
-            "统一问答", "会话管理", "反馈与评测", "知识库", "RAG 问答", "RAG 2.0",
-            "AI Agent", "拍照识别", "多模态", "文档管理", "异步入库",
-            "缓存与用量", "登录鉴权", "用户管理", "系统信息");
+            "统一问答",
+            "会话管理",
+            "反馈与评测",
+            "知识库",
+            "RAG 问答",
+            "RAG 2.0",
+            "AI Agent",
+            "拍照识别",
+            "多模态",
+            "文档管理",
+            "异步入库",
+            "缓存与用量",
+            "登录鉴权",
+            "用户管理",
+            "系统信息");
 
     private static final Map<String, String> TAG_DESCRIPTIONS = Map.ofEntries(
             Map.entry("统一问答", "对话工作台使用：支持直接回答、查资料回答、仔细查资料、深度思考四种模式，自动保存会话与引用"),
@@ -82,10 +91,18 @@ public class SwaggerChineseConfig {
     private static Map<String, Doc> buildDocs() {
         Map<String, Doc> m = new LinkedHashMap<>();
         // 统一问答
-        m.put("POST /chat/ask", new Doc("统一问答", "统一问答（非流式）",
-                "按模式回答问题并自动保存会话。mode=basic 直接回答（不查资料）；advanced 查资料回答；rag2 仔细查资料；deep 深度思考。可通过 categories 限定参考资料分类。"));
-        m.put("POST /chat/stream", new Doc("统一问答", "统一流式问答（SSE）",
-                "流式输出事件流：meta 元信息、step 思考步骤、references 参考资料、delta 文本增量、done 完成、error 错误。"));
+        m.put(
+                "POST /chat/ask",
+                new Doc(
+                        "统一问答",
+                        "统一问答（非流式）",
+                        "按模式回答问题并自动保存会话。mode=basic 直接回答（不查资料）；advanced 查资料回答；rag2 仔细查资料；deep 深度思考。可通过 categories 限定参考资料分类。"));
+        m.put(
+                "POST /chat/stream",
+                new Doc(
+                        "统一问答",
+                        "统一流式问答（SSE）",
+                        "流式输出事件流：meta 元信息、step 思考步骤、references 参考资料、delta 文本增量、done 完成、error 错误。"));
         // 会话
         m.put("GET /conversations", new Doc("会话管理", "会话列表", "按最近更新时间倒序返回会话摘要。"));
         m.put("POST /conversations", new Doc("会话管理", "新建会话", "创建一个空会话，可传入标题。"));
@@ -97,21 +114,25 @@ public class SwaggerChineseConfig {
         m.put("GET /feedback/stats", new Doc("反馈与评测", "反馈统计", "返回总反馈数、点赞/点踩数、好评率与按问答模式分布。"));
         m.put("GET /feedback/list", new Doc("反馈与评测", "反馈明细", "按时间倒序返回反馈记录。"));
 
-        m.put("POST /eval/run", new Doc("反馈与评测", "运行质量评测",
-                "用内置或自定义题目运行真实检索+问答链路，统计检索命中率、答案相关性、忠实度代理指标与平均耗时。每题会消耗一次模型调用，默认只跑 3 题。"));
+        m.put(
+                "POST /eval/run",
+                new Doc("反馈与评测", "运行质量评测", "用内置或自定义题目运行真实检索+问答链路，统计检索命中率、答案相关性、忠实度代理指标与平均耗时。每题会消耗一次模型调用，默认只跑 3 题。"));
         m.put("GET /eval/latest", new Doc("反馈与评测", "最近一次评测报告", "返回最近一次评测的汇总指标与逐题结果。"));
         m.put("GET /eval/candidates", new Doc("反馈与评测", "差评转评测候选", "把用户点踩的反馈问题整理成评测候选题，便于沉淀为回归评测集。"));
         // 知识库
-        m.put("GET /knowledge/categories", new Doc("知识库", "资料分类列表",
-                "按分类聚合已入库文档数量与切片数量，供问答时选择要参考的资料范围。"));
+        m.put("GET /knowledge/categories", new Doc("知识库", "资料分类列表", "按分类聚合已入库文档数量与切片数量，供问答时选择要参考的资料范围。"));
         // RAG 问答
         m.put("POST /rag/ask", new Doc("RAG 问答", "基础 RAG 问答", "基于知识库向量检索回答问题，按租户限流。"));
         m.put("POST /rag/advanced/ask", new Doc("RAG 问答", "高级 RAG 问答", "检索知识库并由模型结合资料回答，答案与引用分离，可按资料分类过滤。"));
         m.put("POST /rag/advanced/ask/stream", new Doc("RAG 问答", "高级 RAG 流式问答（SSE）", "流式返回引用帧与逐段回答文本。"));
-        m.put("POST /rag/advanced/ingest", new Doc("RAG 问答", "上传文档入库", "解析 PDF/Word/TXT/MD/HTML 文档并切片向量化；扫描件 PDF 自动 OCR；可指定资料分类。"));
+        m.put(
+                "POST /rag/advanced/ingest",
+                new Doc("RAG 问答", "上传文档入库", "解析 PDF/Word/TXT/MD/HTML 文档并切片向量化；扫描件 PDF 自动 OCR；可指定资料分类。"));
         m.put("DELETE /rag/advanced/documents", new Doc("RAG 问答", "删除机构全部文档", "删除指定机构下的全部知识库文档、索引与登记信息。"));
         // RAG2
-        m.put("POST /rag/v2/ask", new Doc("RAG 2.0", "RAG 2.0 混合检索问答", "向量 + BM25 双路召回、RRF 融合、父子切片回填与 Rerank 重排，返回引用与检索轨迹。"));
+        m.put(
+                "POST /rag/v2/ask",
+                new Doc("RAG 2.0", "RAG 2.0 混合检索问答", "向量 + BM25 双路召回、RRF 融合、父子切片回填与 Rerank 重排，返回引用与检索轨迹。"));
         m.put("POST /rag/v2/ingest", new Doc("RAG 2.0", "RAG 2.0 父子切片入库", "将文档切分为子切片（精准命中）与父切片（提供完整上下文），可指定资料分类。"));
         m.put("POST /rag/v2/reindex", new Doc("RAG 2.0", "重建 BM25 索引", "从向量库重新构建指定租户或全部租户的关键词索引。"));
         m.put("GET /rag/v2/status", new Doc("RAG 2.0", "RAG 2.0 能力状态", "查看查询改写、父子切片、重排等开关与索引规模。"));
@@ -124,7 +145,9 @@ public class SwaggerChineseConfig {
         m.put("GET /agent/status", new Doc("AI Agent", "Agent 开关状态", "查看 Agent 是否启用。"));
         // 拍照识别
         m.put("GET /recognition/catalog", new Doc("拍照识别", "识别领域与细化分支目录", "返回花卉植物 / 动物 / 物品三大领域及 30 个细化分支。"));
-        m.put("POST /recognition/{domain}", new Doc("拍照识别", "拍照识别（分支可选）", "按领域识别图片，可通过 branch 参数指定细化分支；结果优先返回结构化 JSON 字段。"));
+        m.put(
+                "POST /recognition/{domain}",
+                new Doc("拍照识别", "拍照识别（分支可选）", "按领域识别图片，可通过 branch 参数指定细化分支；结果优先返回结构化 JSON 字段。"));
         m.put("POST /recognition/{domain}/{branch}", new Doc("拍照识别", "拍照识别（指定分支）", "按领域与细化分支识别图片，并返回结构化字段、原始答案与缓存标记。"));
         // 多模态
         m.put("POST /multimodal/flower-rag", new Doc("多模态", "识花联动知识库", "识别花名后自动检索知识库，一次返回花卉识别结果、养护/毒性说明与引用来源。"));
@@ -135,7 +158,9 @@ public class SwaggerChineseConfig {
         m.put("GET /rag/docs", new Doc("文档管理", "文档列表", "分页查看已入库文档的元数据，可按机构与资料分类过滤。"));
         m.put("DELETE /rag/docs", new Doc("文档管理", "删除单篇文档", "按文档 ID 删除向量切片、元数据与对应的关键词索引。"));
         m.put("POST /rag/ingest/async", new Doc("异步入库", "提交异步文档入库任务", "立即返回任务 ID，后台完成解析、OCR 与向量化；可指定资料分类。"));
-        m.put("GET /rag/ingest/jobs/{jobId}", new Doc("异步入库", "查询入库任务状态", "查看任务状态（QUEUED/RUNNING/SUCCESS/FAILED）、结果与错误信息。"));
+        m.put(
+                "GET /rag/ingest/jobs/{jobId}",
+                new Doc("异步入库", "查询入库任务状态", "查看任务状态（QUEUED/RUNNING/SUCCESS/FAILED）、结果与错误信息。"));
         m.put("GET /rag/ingest/jobs", new Doc("异步入库", "入库任务列表", "按创建时间倒序查看最近的入库任务。"));
         // 缓存与用量
         m.put("GET /cache/stats", new Doc("缓存与用量", "缓存统计", "查看答案缓存、语义缓存与识花缓存的容量与命中率。"));
@@ -147,7 +172,7 @@ public class SwaggerChineseConfig {
         m.put("POST /api/auth/login", new Doc("登录鉴权", "登录", "用户名密码校验通过后签发 Bearer Token。"));
         m.put("GET /api/auth/me", new Doc("登录鉴权", "当前登录用户", "返回当前 Token 对应的用户名与角色；未登录返回业务码 401。"));
         m.put("POST /api/auth/logout", new Doc("登录鉴权", "退出登录", "将当前 Token 加入黑名单，使其立即失效。"));
-        m.put("GET /api/auth/status", new Doc("登录鉴权", "鉴权模式与登录态", "查看当前是默认放行还是强制鉴权模式，以及是否已登录。"));
+        m.put("GET /api/auth/status", new Doc("登录鉴权", "鉴权模式与登录态", "查看当前是强制鉴权还是显式关闭放行，以及是否已登录（始终公开）。"));
         m.put("GET /api/auth/users", new Doc("用户管理", "用户列表", "列出平台用户名与账号数量。"));
         m.put("POST /api/auth/users", new Doc("用户管理", "创建用户（需管理员）", "创建新账号，可指定角色列表（默认 ROLE_USER）。"));
         m.put("DELETE /api/auth/users", new Doc("用户管理", "删除用户（需管理员）", "按用户名删除账号。"));
@@ -160,7 +185,9 @@ public class SwaggerChineseConfig {
         m.put("GET /profile/flower", new Doc("系统信息", "花卉百科卡片", "根据花名生成结构化百科卡片（学名、科属、毒性、养护建议等），消耗一次文本模型调用。"));
         m.put("GET /profile/speech/status", new Doc("系统信息", "语音能力状态", "返回浏览器语音输入/朗读能力说明，服务端 ASR/TTS 默认未启用。"));
         m.put("GET /api-docs", new Doc("系统信息", "轻量接口目录 JSON", "返回按分组整理的结构化接口清单（Swagger 不在离线环境时的备用目录）。"));
-        m.put("GET /system/readiness", new Doc("系统信息", "首次使用就绪状态", "返回是否已配置模型 Key、当前存储模式（MySQL/内存）与文档数量，用于工作台首次使用引导；不返回任何密钥内容。"));
+        m.put(
+                "GET /system/readiness",
+                new Doc("系统信息", "首次使用就绪状态", "返回是否已配置模型 Key、当前存储模式（MySQL/内存）与文档数量，用于工作台首次使用引导；不返回任何密钥内容。"));
         return m;
     }
 

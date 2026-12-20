@@ -32,5 +32,7 @@ EXPOSE 8080
 # 环境变量由 docker run / compose 注入：
 #   AI_PROVIDER, DASHSCOPE_API_KEY, QDRANT_HOST, QDRANT_PORT, DAILY_BUDGET_REQUESTS 等
 ENV JAVA_OPTS=""
+# 应用本体默认只监听 127.0.0.1；容器内必须监听所有网卡才能被端口映射访问
+ENV SERVER_ADDRESS=0.0.0.0
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

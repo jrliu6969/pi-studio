@@ -1,11 +1,18 @@
 package com.jrl.service.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.AnswerResponse;
 import com.jrl.common.FlowerRagResponse;
 import com.jrl.common.MultimodalResponse;
 import com.jrl.service.AdvancedRagService;
 import com.jrl.service.FlowerService;
 import com.jrl.service.VisionService;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,28 +22,25 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * 多模态编排层纯 mock 测试：识花联动、图片问答、多图诊断、场景清单。
  * 不启动容器、不连真实模型。
  */
 class MultimodalServiceImplTest {
 
-    @Mock private FlowerService flowerService;
-    @Mock private AdvancedRagService advancedRagService;
-    @Mock private VisionService visionService;
+    @Mock
+    private FlowerService flowerService;
+
+    @Mock
+    private AdvancedRagService advancedRagService;
+
+    @Mock
+    private VisionService visionService;
 
     private MultimodalServiceImpl service;
 
     private static MultipartFile img(String name) {
-        return new MockMultipartFile("file", name, "image/jpeg", new byte[]{1, 2, 3});
+        return new MockMultipartFile("file", name, "image/jpeg", new byte[] {1, 2, 3});
     }
 
     @BeforeEach
@@ -93,7 +97,8 @@ class MultimodalServiceImplTest {
     @Test
     @DisplayName("M2 通用图片问答：场景模板与问题透传")
     void imageChat() throws IOException {
-        when(visionService.describe(any(byte[].class), anyString(), anyString())).thenReturn("这是一张产品图");
+        when(visionService.describe(any(byte[].class), anyString(), anyString()))
+                .thenReturn("这是一张产品图");
 
         MultimodalResponse out = service.imageChat(img("p.jpg"), "GENERAL", "这是什么？");
 
@@ -107,18 +112,17 @@ class MultimodalServiceImplTest {
     @Test
     @DisplayName("M2 非法文件类型被拒绝")
     void imageChatBadType() {
-        MultipartFile text = new MockMultipartFile("file", "a.txt", "text/plain", new byte[]{1});
-        assertThrows(IllegalArgumentException.class,
-                () -> service.imageChat(text, "general", "x"));
+        MultipartFile text = new MockMultipartFile("file", "a.txt", "text/plain", new byte[] {1});
+        assertThrows(IllegalArgumentException.class, () -> service.imageChat(text, "general", "x"));
     }
 
     @Test
     @DisplayName("M3 多图诊断：多张图走 describeMultiple 并附成本提示")
     void diagnoseMultiple() throws IOException {
-        when(visionService.describeMultiple(anyList(), anyString(), anyString())).thenReturn("疑似叶斑病");
+        when(visionService.describeMultiple(anyList(), anyString(), anyString()))
+                .thenReturn("疑似叶斑病");
 
-        MultimodalResponse out = service.diagnose(
-                List.of(img("a.jpg"), img("b.jpg")), "DISEASE", "叶子怎么了？");
+        MultimodalResponse out = service.diagnose(List.of(img("a.jpg"), img("b.jpg")), "DISEASE", "叶子怎么了？");
 
         assertEquals("DISEASE", out.getScene());
         assertEquals(2, out.getImageCount());

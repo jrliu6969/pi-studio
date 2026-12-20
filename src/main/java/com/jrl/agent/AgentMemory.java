@@ -3,13 +3,11 @@ package com.jrl.agent;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.KeyValueStore;
-import org.springframework.stereotype.Component;
-
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
 /**
  * Agent 会话记忆：按 sessionId 存多轮消息，落在 KeyValueStore（MySQL）。
@@ -36,13 +34,15 @@ public class AgentMemory {
         if (sessionId == null || sessionId.isBlank()) {
             return new ArrayList<>();
         }
-        return store.get(NS, key(sessionId)).map(raw -> {
-            try {
-                return new ArrayList<>(mapper.readValue(raw, LIST_TYPE));
-            } catch (Exception e) {
-                return new ArrayList<Map<String, String>>();
-            }
-        }).orElseGet(ArrayList::new);
+        return store.get(NS, key(sessionId))
+                .map(raw -> {
+                    try {
+                        return new ArrayList<>(mapper.readValue(raw, LIST_TYPE));
+                    } catch (Exception e) {
+                        return new ArrayList<Map<String, String>>();
+                    }
+                })
+                .orElseGet(ArrayList::new);
     }
 
     /** 覆盖保存会话消息。 */
@@ -83,7 +83,11 @@ public class AgentMemory {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("sessionId", k);
                 item.put("turns", messages.size() / 2);
-                item.put("lastMessage", messages.isEmpty() ? "" : messages.get(messages.size() - 1).get("content"));
+                item.put(
+                        "lastMessage",
+                        messages.isEmpty()
+                                ? ""
+                                : messages.get(messages.size() - 1).get("content"));
                 out.add(item);
             } catch (Exception ignored) {
             }

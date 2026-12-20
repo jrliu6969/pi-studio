@@ -8,10 +8,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public class Result<T> {
     @Schema(description = "业务状态码：200 成功，400 参数错误，401 未登录，403 无权限，404 不存在，429 限流/超预算，500 服务异常")
     private int code;
+
     @Schema(description = "提示信息")
     private String message;
+
     @Schema(description = "返回数据")
     private T data;
+
     @Schema(description = "服务器时间戳（毫秒）")
     private long timestamp;
     /** 链路追踪 id，由 TraceIdFilter 写入 MDC；无 MDC 时为 null，不参与序列化。 */

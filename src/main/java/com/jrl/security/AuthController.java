@@ -3,6 +3,9 @@ package com.jrl.security;
 import com.jrl.annotation.RateLimit;
 import com.jrl.common.Result;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,10 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 /** 登录态接口。接口路径前缀 /api/auth，便于前端统一挂载与白名单配置。 */
 @RestController
 @RequestMapping("/api/auth")
@@ -28,9 +27,10 @@ public class AuthController {
     private final JwtTokenService jwtTokenService;
     private final SecurityProperties properties;
 
-    public AuthController(AuthenticationManager authenticationManager,
-                          JwtTokenService jwtTokenService,
-                          SecurityProperties properties) {
+    public AuthController(
+            AuthenticationManager authenticationManager,
+            JwtTokenService jwtTokenService,
+            SecurityProperties properties) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenService = jwtTokenService;
         this.properties = properties;
@@ -40,8 +40,11 @@ public class AuthController {
     @PostMapping("/login")
     @RateLimit(key = "auth-login", timeWindow = 60, maxRequests = 10)
     public Result<LoginResponse> login(@RequestBody(required = false) LoginRequest request) {
-        if (request == null || request.username() == null || request.username().isBlank()
-                || request.password() == null || request.password().isBlank()) {
+        if (request == null
+                || request.username() == null
+                || request.username().isBlank()
+                || request.password() == null
+                || request.password().isBlank()) {
             return Result.badRequest("请输入用户名和密码");
         }
         try {
@@ -52,8 +55,12 @@ public class AuthController {
                     .toList();
             String token = jwtTokenService.createToken(authentication.getName(), roles);
             return Result.success(new LoginResponse(
-                    token, "Bearer", jwtTokenService.expiresInSeconds(),
-                    authentication.getName(), roles, properties.isEnabled()));
+                    token,
+                    "Bearer",
+                    jwtTokenService.expiresInSeconds(),
+                    authentication.getName(),
+                    roles,
+                    properties.isEnabled()));
         } catch (BadCredentialsException e) {
             return Result.unauthorized("用户名或密码错误");
         } catch (Exception e) {
@@ -62,11 +69,12 @@ public class AuthController {
         }
     }
 
-    /** 当前登录用户。未登录时返回 401，但不会阻断其他业务接口（默认放行模式）。 */
+    /** 当前登录用户。未登录时返回业务码 401；关闭鉴权时不影响其他业务接口。 */
     @GetMapping("/me")
     public Result<UserInfo> me() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
+        if (authentication == null
+                || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal())) {
             return Result.unauthorized("未登录");
         }
@@ -87,11 +95,12 @@ public class AuthController {
         return Result.success("已退出登录");
     }
 
-    /** 鉴权模式状态：前端据此显示「默认放行 / 强制鉴权」和登录入口。始终公开。 */
+    /** 鉴权模式状态：前端据此显示「强制鉴权 / 已关闭放行」和登录态。始终公开。 */
     @GetMapping("/status")
     public Result<Map<String, Object>> status() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean authenticated = authentication != null && authentication.isAuthenticated()
+        boolean authenticated = authentication != null
+                && authentication.isAuthenticated()
                 && !"anonymousUser".equals(authentication.getPrincipal());
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("enabled", properties.isEnabled());
@@ -106,8 +115,13 @@ public class AuthController {
 
     public record LoginRequest(String username, String password) {}
 
-    public record LoginResponse(String token, String tokenType, long expiresIn,
-                                String username, List<String> roles, boolean securityEnabled) {}
+    public record LoginResponse(
+            String token,
+            String tokenType,
+            long expiresIn,
+            String username,
+            List<String> roles,
+            boolean securityEnabled) {}
 
     public record UserInfo(String username, List<String> roles) {}
 }

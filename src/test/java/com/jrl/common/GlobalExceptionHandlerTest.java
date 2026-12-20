@@ -1,5 +1,7 @@
 package com.jrl.common;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.util.AiErrorResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -7,8 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** GlobalExceptionHandler 纯单元测试：异常 -> Result 错误码映射契约。 */
 class GlobalExceptionHandlerTest {
@@ -27,6 +27,15 @@ class GlobalExceptionHandlerTest {
         Result<Void> r = handler.handleAiCall(new AiCallException(401, "API Key 无效"));
         assertEquals(401, r.getCode());
         assertEquals("API Key 无效", r.getMessage());
+    }
+
+    @Test
+    @DisplayName("AiCallException 包裹模型未装配时转为统一的缺 Key 提示")
+    void aiCallExceptionMissingModel() {
+        Result<Void> r = handler.handleAiCall(
+                new AiCallException(502, "当前供应商 dashscope 的聊天模型未装配（Bean: dashscopeChatModel），请检查对应配置"));
+        assertEquals(502, r.getCode());
+        assertEquals(com.jrl.util.AiErrorResolver.MISSING_API_KEY_HINT, r.getMessage());
     }
 
     @Test

@@ -44,8 +44,7 @@ public class DashScopeHealthIndicator implements HealthIndicator {
         } else {
             builder = Health.down().withDetail("reason", "DASHSCOPE_API_KEY 未配置（使用占位值）");
         }
-        return builder
-                .withDetail("active", active)
+        return builder.withDetail("active", active)
                 .withDetail("apiKeyConfigured", configured)
                 .withDetail("chatModel", chatModel)
                 .withDetail("embeddingModel", embeddingModel)

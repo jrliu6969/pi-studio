@@ -9,8 +9,7 @@ public final class TenantValidator {
 
     private static final Pattern SAFE_ORGAN_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
-    private TenantValidator() {
-    }
+    private TenantValidator() {}
 
     public static String validate(String organId) {
         if (organId == null || !SAFE_ORGAN_ID.matcher(organId).matches()) {

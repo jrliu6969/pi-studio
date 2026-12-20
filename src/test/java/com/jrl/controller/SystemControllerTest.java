@@ -1,17 +1,16 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.Result;
 import com.jrl.config.model.ModelRouterProperties;
 import com.jrl.rag2.DocumentRegistry;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
-
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SystemControllerTest {
 
@@ -25,9 +24,10 @@ class SystemControllerTest {
     @Test
     @DisplayName("DashScope 占位 Key：提示未配置模型并给出 .env 配置指引")
     void dashscopePlaceholder() {
-        MockEnvironment env = new MockEnvironment()
-                .withProperty("spring.ai.dashscope.api-key", "sk-placeholder-not-configured");
-        Result<Map<String, Object>> r = controller("dashscope", env, new InMemoryKeyValueStore()).readiness();
+        MockEnvironment env =
+                new MockEnvironment().withProperty("spring.ai.dashscope.api-key", "sk-placeholder-not-configured");
+        Result<Map<String, Object>> r =
+                controller("dashscope", env, new InMemoryKeyValueStore()).readiness();
         assertEquals(200, r.getCode());
         Map<String, Object> data = r.getData();
         assertEquals("dashscope", data.get("aiProvider"));
@@ -42,9 +42,10 @@ class SystemControllerTest {
     @Test
     @DisplayName("已配置真实 Key：modelConfigured=true 且不返回 Key 内容")
     void dashscopeConfigured() {
-        MockEnvironment env = new MockEnvironment()
-                .withProperty("spring.ai.dashscope.api-key", "sk-unit-test-fake-key");
-        Result<Map<String, Object>> r = controller("dashscope", env, new InMemoryKeyValueStore()).readiness();
+        MockEnvironment env =
+                new MockEnvironment().withProperty("spring.ai.dashscope.api-key", "sk-unit-test-fake-key");
+        Result<Map<String, Object>> r =
+                controller("dashscope", env, new InMemoryKeyValueStore()).readiness();
         Map<String, Object> data = r.getData();
         assertEquals(true, data.get("modelConfigured"));
         assertNull(data.get("setupHint"));

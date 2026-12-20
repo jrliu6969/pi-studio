@@ -1,14 +1,12 @@
 package com.jrl.rag2;
 
 import com.jrl.config.model.ModelOptionsFactory;
-import com.jrl.util.AiErrorResolver;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Query 改写：把 1 个问题拆成多个检索角度，提升召回覆盖面。
@@ -45,11 +43,13 @@ public class QueryRewriter {
             usageMeter.ensureAllowed();
         }
         try {
-            String raw = chatClient.prompt()
+            String raw = chatClient
+                    .prompt()
                     .system(SYSTEM)
                     .user(question)
                     .options(optionsFactory.chatOptions(null, 0.3).mutate())
-                    .call().content();
+                    .call()
+                    .content();
             if (usageMeter != null) {
                 usageMeter.recordChat("query-rewrite", question, true);
             }
@@ -57,7 +57,9 @@ public class QueryRewriter {
                 return out;
             }
             for (String line : raw.split("\\r?\\n")) {
-                String q = line.replaceAll("^\\s*\\d+[.、)]\\s*", "").replaceAll("^[-*]\\s*", "").trim();
+                String q = line.replaceAll("^\\s*\\d+[.、)]\\s*", "")
+                        .replaceAll("^[-*]\\s*", "")
+                        .trim();
                 if (!q.isEmpty() && q.length() <= 120 && !q.equals(question)) {
                     out.add(q);
                 }

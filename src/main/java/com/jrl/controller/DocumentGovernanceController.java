@@ -5,6 +5,7 @@ import com.jrl.rag2.Bm25Index;
 import com.jrl.rag2.Bm25Persistence;
 import com.jrl.rag2.DocumentRegistry;
 import com.jrl.service.AdvancedRagService;
+import java.util.Map;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,8 +13,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /** 文档治理：列表、单篇删除、重复检测。与现有入库链路并存，不改动rag/advanced。 */
 @RestController
@@ -29,8 +28,8 @@ public class DocumentGovernanceController {
     @Autowired(required = false)
     private AdvancedRagService advancedRagService;
 
-    public DocumentGovernanceController(DocumentRegistry registry, VectorStore vectorStore,
-                                        Bm25Index bm25Index, Bm25Persistence bm25Persistence) {
+    public DocumentGovernanceController(
+            DocumentRegistry registry, VectorStore vectorStore, Bm25Index bm25Index, Bm25Persistence bm25Persistence) {
         this.registry = registry;
         this.vectorStore = vectorStore;
         this.bm25Index = bm25Index;
@@ -52,8 +51,7 @@ public class DocumentGovernanceController {
     /** 删除单篇：先删向量库切片（按 filename+tenant 过滤），再清元数据并重建 BM25 快照。 */
     @DeleteMapping
     public Result<Map<String, Object>> delete(
-            @RequestParam String docId,
-            @RequestParam(required = false) String organId) {
+            @RequestParam String docId, @RequestParam(required = false) String organId) {
         Map<String, Object> meta = registry.get(docId).orElse(null);
         if (meta == null) {
             return Result.notFound("文档不存在");
@@ -67,7 +65,8 @@ public class DocumentGovernanceController {
             filter += " && category == '" + escape(category) + "'";
         }
         try {
-            vectorStore.delete(new org.springframework.ai.vectorstore.filter.FilterExpressionTextParser().parse(filter));
+            vectorStore.delete(
+                    new org.springframework.ai.vectorstore.filter.FilterExpressionTextParser().parse(filter));
         } catch (Exception e) {
             return Result.error("删除向量切片失败：" + e.getMessage());
         }

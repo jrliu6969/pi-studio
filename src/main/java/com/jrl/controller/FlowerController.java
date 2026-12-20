@@ -24,8 +24,7 @@ public class FlowerController {
      */
     @GetMapping("/recognize")
     @RateLimit(key = "recognize", timeWindow = 60, maxRequests = 20)
-    public Result<String> recognizeByPath(@RequestParam String path,
-                                          @RequestParam(required = false) String question) {
+    public Result<String> recognizeByPath(@RequestParam String path, @RequestParam(required = false) String question) {
         logger.info("识别请求 - 路径: {}, 问题: {}", path, question);
         long startTime = System.currentTimeMillis();
         String result = flowerService.recognizeFlowerByPath(path, question);
@@ -42,10 +41,10 @@ public class FlowerController {
      */
     @PostMapping("/upload")
     @RateLimit(timeWindow = 60, maxRequests = 10)
-    public Result<String> recognizeByUpload(@RequestParam("file") MultipartFile file,
-                                            @RequestParam(required = false) String question) throws IOException {
-        logger.info("上传识别请求 - 文件名: {}, 大小: {}KB, 问题: {}",
-                file.getOriginalFilename(), file.getSize() / 1024, question);
+    public Result<String> recognizeByUpload(
+            @RequestParam("file") MultipartFile file, @RequestParam(required = false) String question)
+            throws IOException {
+        logger.info("上传识别请求 - 文件名: {}, 大小: {}KB, 问题: {}", file.getOriginalFilename(), file.getSize() / 1024, question);
 
         if (file.isEmpty()) {
             return Result.badRequest("请选择图片文件");

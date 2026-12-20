@@ -5,14 +5,13 @@ import com.jrl.common.AiCallException;
 import com.jrl.common.FlowerProfile;
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.observability.AiUsageMeter;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * 花卉百科结构化输出：让模型按固定 JSON 字段回答，解析为 {@link FlowerProfile}。
@@ -47,8 +46,7 @@ public class FlowerProfileService {
     @Autowired(required = false)
     private AiUsageMeter usageMeter;
 
-    public FlowerProfileService(ChatClient.Builder builder, ModelOptionsFactory optionsFactory,
-                                ObjectMapper mapper) {
+    public FlowerProfileService(ChatClient.Builder builder, ModelOptionsFactory optionsFactory, ObjectMapper mapper) {
         this.chatClient = builder.build();
         this.optionsFactory = optionsFactory;
         this.mapper = mapper;
@@ -67,15 +65,22 @@ public class FlowerProfileService {
             Prompt prompt = new Prompt(String.format(PROMPT_TEMPLATE, safeName), options);
             String output = chatClient.prompt(prompt).call().content();
             if (usageMeter != null) {
-                usageMeter.recordChat(options.getModel() == null ? "flower-profile" : options.getModel(),
-                        safeName, true);
+                usageMeter.recordChat(
+                        options.getModel() == null ? "flower-profile" : options.getModel(), safeName, true);
             }
             FlowerProfile parsed = parse(output);
             if (parsed != null) {
                 return parsed;
             }
             logger.warn("[百科卡片] JSON 解析失败，降级为文本摘要：{}", safeName);
-            return new FlowerProfile(safeName, "", "", "未知", "未知", "", List.of(),
+            return new FlowerProfile(
+                    safeName,
+                    "",
+                    "",
+                    "未知",
+                    "未知",
+                    "",
+                    List.of(),
                     output == null ? "暂无百科信息" : output.substring(0, Math.min(120, output.length())));
         } catch (Exception e) {
             if (usageMeter != null) {

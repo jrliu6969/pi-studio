@@ -1,8 +1,14 @@
 package com.jrl.service.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.config.model.ModelRouterProperties;
 import com.jrl.rag2.*;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,23 +21,29 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /** RAG 2.0 编排层纯 mock 测试：不连模型、不连向量库。 */
 class Rag2ServiceImplTest {
 
-    @Mock private ChatClient.Builder builder;
-    @Mock private ChatClient answerClient;
-    @Mock private ChatClient rewriterClient;
-    @Mock private ChatClient.ChatClientRequestSpec reqSpec;
-    @Mock private ChatClient.CallResponseSpec callSpec;
-    @Mock private VectorStore vectorStore;
-    @Mock private org.springframework.beans.factory.ObjectProvider<com.alibaba.cloud.ai.model.RerankModel> rerankProvider;
+    @Mock
+    private ChatClient.Builder builder;
+
+    @Mock
+    private ChatClient answerClient;
+
+    @Mock
+    private ChatClient rewriterClient;
+
+    @Mock
+    private ChatClient.ChatClientRequestSpec reqSpec;
+
+    @Mock
+    private ChatClient.CallResponseSpec callSpec;
+
+    @Mock
+    private VectorStore vectorStore;
+
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<com.alibaba.cloud.ai.model.RerankModel> rerankProvider;
 
     private Rag2ServiceImpl service;
     private Bm25Index bm25;
@@ -65,8 +77,8 @@ class Rag2ServiceImplTest {
         // QueryRewriter 用同一个 builder（rewrite 关闭时不会调用，安全）
         QueryRewriter rewriter = new QueryRewriter(builder, optionsFactory);
 
-        service = new Rag2ServiceImpl(builder, retriever, bm25, splitter, rewriter,
-                optionsFactory, props, vectorStore, rerankProvider);
+        service = new Rag2ServiceImpl(
+                builder, retriever, bm25, splitter, rewriter, optionsFactory, props, vectorStore, rerankProvider);
         ReflectionTestUtils.setField(service, "queryRewriteEnabled", false);
         ReflectionTestUtils.setField(service, "parentChildEnabled", true);
         ReflectionTestUtils.setField(service, "rerankEnabled", true);
@@ -78,8 +90,11 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("纯向量问答：返回答案、引用、阶段轨迹")
     void askVectorOnly() {
-        Document d = Document.builder().id("d1").text("月季喜阳勤浇水")
-                .metadata(Map.of("filename", "花卉.pdf", "page", 3)).build();
+        Document d = Document.builder()
+                .id("d1")
+                .text("月季喜阳勤浇水")
+                .metadata(Map.of("filename", "花卉.pdf", "page", 3))
+                .build();
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(d));
 
         var out = service.ask("月季怎么养？", "o1", List.of());
@@ -98,8 +113,11 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("BM25 命中回填文档：无向量也能检索")
     void askBm25Only() {
-        Document d = Document.builder().id("b1").text("君子兰养护要点")
-                .metadata(Map.of("filename", "guide.txt")).build();
+        Document d = Document.builder()
+                .id("b1")
+                .text("君子兰养护要点")
+                .metadata(Map.of("filename", "guide.txt"))
+                .build();
         bm25.add("o1", "b1", "君子兰养护要点", d);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
 
@@ -114,27 +132,37 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("父子切片：命中子切片后引用带 parentId")
     void askParentChildReference() {
-        Document child = Document.builder().id("p0-c0").text("月季喜阳")
-                .metadata(Map.of("filename", "book.txt", "level", "child", "parentId", "p0")).build();
-        Document parent = Document.builder().id("p0").text("月季喜阳，需要每天光照六小时以上并定期浇水")
-                .metadata(Map.of("filename", "book.txt", "level", "parent")).build();
+        Document child = Document.builder()
+                .id("p0-c0")
+                .text("月季喜阳")
+                .metadata(Map.of("filename", "book.txt", "level", "child", "parentId", "p0"))
+                .build();
+        Document parent = Document.builder()
+                .id("p0")
+                .text("月季喜阳，需要每天光照六小时以上并定期浇水")
+                .metadata(Map.of("filename", "book.txt", "level", "parent"))
+                .build();
         bm25.add("o1", "p0", "月季喜阳，需要每天光照六小时以上并定期浇水", parent);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(child));
 
         var out = service.ask("月季", "o1", List.of());
 
-        assertTrue(out.getReferences().stream()
-                        .anyMatch(r -> "p0".equals(r.get("parentId"))),
-                "命中子切片时引用应带 parentId");
+        assertTrue(out.getReferences().stream().anyMatch(r -> "p0".equals(r.get("parentId"))), "命中子切片时引用应带 parentId");
     }
 
     @Test
     @DisplayName("父子切片：命中子切片后上下文使用父切片全文")
     void askParentTextUsedInContext() {
-        Document parent = Document.builder().id("p1").text("父切片全文：月季需要每天光照六小时")
-                .metadata(Map.of("filename", "book.txt", "chunkLevel", "parent")).build();
-        Document child = Document.builder().id("p1-c0").text("月季喜阳")
-                .metadata(Map.of("filename", "book.txt", "chunkLevel", "child", "parentId", "p1")).build();
+        Document parent = Document.builder()
+                .id("p1")
+                .text("父切片全文：月季需要每天光照六小时")
+                .metadata(Map.of("filename", "book.txt", "chunkLevel", "parent"))
+                .build();
+        Document child = Document.builder()
+                .id("p1-c0")
+                .text("月季喜阳")
+                .metadata(Map.of("filename", "book.txt", "chunkLevel", "child", "parentId", "p1"))
+                .build();
         bm25.addParent("o1", "p1", parent);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(child));
 
@@ -148,13 +176,17 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("多轮历史：历史对话被拼进模型提示词")
     void askIncludesHistory() {
-        Document d = Document.builder().id("d1").text("月季喜阳勤浇水")
-                .metadata(Map.of("filename", "a.txt")).build();
+        Document d = Document.builder()
+                .id("d1")
+                .text("月季喜阳勤浇水")
+                .metadata(Map.of("filename", "a.txt"))
+                .build();
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(d));
 
-        service.ask("那浇水频率呢", "o1", List.of(
-                Map.of("role", "user", "content", "月季怎么养"),
-                Map.of("role", "assistant", "content", "需要充足光照")));
+        service.ask(
+                "那浇水频率呢",
+                "o1",
+                List.of(Map.of("role", "user", "content", "月季怎么养"), Map.of("role", "assistant", "content", "需要充足光照")));
 
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(reqSpec).user(captor.capture());
@@ -179,25 +211,35 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("Rerank：过滤空切片、截断超长文本，并映射回原始文档与来源")
     void rerankSanitizesDocsAndMapsBack() {
-        com.alibaba.cloud.ai.model.RerankModel model =
-                mock(com.alibaba.cloud.ai.model.RerankModel.class);
+        com.alibaba.cloud.ai.model.RerankModel model = mock(com.alibaba.cloud.ai.model.RerankModel.class);
         when(rerankProvider.getIfAvailable()).thenReturn(model);
         Document blank = new Document("   ", Map.of("filename", "blank.pdf", "category", "备考资料"));
-        Document longDoc = Document.builder().id("long-1").text("长".repeat(5000))
-                .metadata(Map.of("filename", "long.pdf")).build();
-        Document shortDoc = Document.builder().id("short-1").text("短文档内容")
-                .metadata(Map.of("filename", "short.pdf")).build();
+        Document longDoc = Document.builder()
+                .id("long-1")
+                .text("长".repeat(5000))
+                .metadata(Map.of("filename", "long.pdf"))
+                .build();
+        Document shortDoc = Document.builder()
+                .id("short-1")
+                .text("短文档内容")
+                .metadata(Map.of("filename", "short.pdf"))
+                .build();
         when(model.call(any(com.alibaba.cloud.ai.model.RerankRequest.class))).thenAnswer(inv -> {
             com.alibaba.cloud.ai.model.RerankRequest req = inv.getArgument(0);
             List<Document> docs = req.getInstructions();
             assertEquals(2, docs.size(), "空切片不应发送给 Rerank");
-            assertTrue(docs.stream().allMatch(d -> d.getText() != null && !d.getText().isBlank()));
+            assertTrue(docs.stream()
+                    .allMatch(d -> d.getText() != null && !d.getText().isBlank()));
             assertTrue(docs.stream().allMatch(d -> d.getText().length() <= 2000), "超长文本应截断");
             return new com.alibaba.cloud.ai.model.RerankResponse(List.of(
                     com.alibaba.cloud.ai.document.DocumentWithScore.builder()
-                            .withDocument(docs.get(1)).withScore(0.9).build(),
+                            .withDocument(docs.get(1))
+                            .withScore(0.9)
+                            .build(),
                     com.alibaba.cloud.ai.document.DocumentWithScore.builder()
-                            .withDocument(docs.get(0)).withScore(0.4).build()));
+                            .withDocument(docs.get(0))
+                            .withScore(0.4)
+                            .build()));
         });
 
         List<HybridRetriever.Hit> hits = List.of(
@@ -219,8 +261,7 @@ class Rag2ServiceImplTest {
     @Test
     @DisplayName("Rerank 超时：快速退回 RRF 排序，不把请求拖住")
     void rerankTimeoutFallsBackToRrf() {
-        com.alibaba.cloud.ai.model.RerankModel model =
-                mock(com.alibaba.cloud.ai.model.RerankModel.class);
+        com.alibaba.cloud.ai.model.RerankModel model = mock(com.alibaba.cloud.ai.model.RerankModel.class);
         when(rerankProvider.getIfAvailable()).thenReturn(model);
         when(model.call(any(com.alibaba.cloud.ai.model.RerankRequest.class))).thenAnswer(inv -> {
             try {

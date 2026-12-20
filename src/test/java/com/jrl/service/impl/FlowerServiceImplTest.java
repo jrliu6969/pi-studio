@@ -1,11 +1,21 @@
 package com.jrl.service.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import com.jrl.cache.ImageCache;
 import com.jrl.common.AiCallException;
 import com.jrl.common.AiLastError;
 import com.jrl.config.model.ModelOptionsFactory;
 import com.jrl.config.model.ModelRouterProperties;
 import com.jrl.util.AiErrorResolver;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,17 +27,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
-
 /**
  * FlowerServiceImpl 纯 mock 单元测试：不启动 Spring 容器、不连真实模型、不需要网络。
  *
@@ -36,10 +35,17 @@ import static org.mockito.Mockito.*;
  */
 class FlowerServiceImplTest {
 
-    @Mock private ChatClient.Builder builder;
-    @Mock private ChatClient chatClient;
-    @Mock private ChatClient.ChatClientRequestSpec requestSpec;
-    @Mock private ChatClient.CallResponseSpec callSpec;
+    @Mock
+    private ChatClient.Builder builder;
+
+    @Mock
+    private ChatClient chatClient;
+
+    @Mock
+    private ChatClient.ChatClientRequestSpec requestSpec;
+
+    @Mock
+    private ChatClient.CallResponseSpec callSpec;
 
     private ImageCache cache;
     private FlowerServiceImpl service;
@@ -60,8 +66,7 @@ class FlowerServiceImplTest {
 
         ModelRouterProperties props = new ModelRouterProperties();
         props.setAiProvider("dashscope");
-        service = new FlowerServiceImpl(builder, cache, new AiErrorResolver(),
-                new ModelOptionsFactory(props));
+        service = new FlowerServiceImpl(builder, cache, new AiErrorResolver(), new ModelOptionsFactory(props));
 
         // 注入 @Value 字段（无 Spring 容器）
         ReflectionTestUtils.setField(service, "modelName", "qwen3-vl-plus");
@@ -138,8 +143,8 @@ class FlowerServiceImplTest {
         when(callSpec.content()).thenThrow(new RuntimeException("HTTP 401 Unauthorized"));
         MultipartFile file = flowerImage();
 
-        AiCallException ex = assertThrows(AiCallException.class,
-                () -> service.recognizeFlowerByMultipartFile(file, "q"));
+        AiCallException ex =
+                assertThrows(AiCallException.class, () -> service.recognizeFlowerByMultipartFile(file, "q"));
         assertEquals(401, ex.getCode());
         assertEquals(0, cache.size(), "失败结果绝不能固化进缓存");
     }
@@ -157,8 +162,8 @@ class FlowerServiceImplTest {
         assertEquals(2, service.getConsecutiveFailures());
         assertTrue(service.isCircuitOpen());
 
-        AiCallException third = assertThrows(AiCallException.class,
-                () -> service.recognizeFlowerByMultipartFile(file, "q"));
+        AiCallException third =
+                assertThrows(AiCallException.class, () -> service.recognizeFlowerByMultipartFile(file, "q"));
         assertEquals(503, third.getCode());
         assertTrue(third.getMessage().contains("熔断"));
         // 熔断后第三次调用不应再打模型，总调用次数仍为 2
@@ -193,8 +198,8 @@ class FlowerServiceImplTest {
         });
         MultipartFile file = flowerImage();
 
-        AiCallException ex = assertThrows(AiCallException.class,
-                () -> service.recognizeFlowerByMultipartFile(file, "q"));
+        AiCallException ex =
+                assertThrows(AiCallException.class, () -> service.recognizeFlowerByMultipartFile(file, "q"));
         assertEquals(504, ex.getCode());
         assertTrue(ex.getMessage().contains("超时"));
     }
@@ -210,8 +215,8 @@ class FlowerServiceImplTest {
         });
         MultipartFile file = flowerImage();
 
-        AiCallException ex = assertThrows(AiCallException.class,
-                () -> service.recognizeFlowerByMultipartFile(file, "q"));
+        AiCallException ex =
+                assertThrows(AiCallException.class, () -> service.recognizeFlowerByMultipartFile(file, "q"));
         assertEquals(401, ex.getCode(), "应透传 401 而非 504");
         assertTrue(ex.getMessage().contains("API Key"), ex.getMessage());
     }

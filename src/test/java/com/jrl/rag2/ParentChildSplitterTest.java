@@ -1,14 +1,13 @@
 package com.jrl.rag2;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** 父子切片测试：层级 metadata、父子覆盖关系、短文本不切。 */
 class ParentChildSplitterTest {

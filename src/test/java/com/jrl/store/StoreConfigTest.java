@@ -1,10 +1,10 @@
 package com.jrl.store;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.store.impl.InMemoryKeyValueStore;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class StoreConfigTest {
 
@@ -47,8 +47,7 @@ class StoreConfigTest {
         p.setHost("127.0.0.1");
         p.setPort(1);
         p.setPassword("db-password-should-never-appear");
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> new StoreConfig().keyValueStore(p));
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> new StoreConfig().keyValueStore(p));
         assertFalse(String.valueOf(ex.getMessage()).contains("db-password-should-never-appear"));
     }
 

@@ -1,7 +1,6 @@
 package com.jrl.store.impl;
 
 import com.jrl.store.KeyValueStore;
-
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,10 +32,9 @@ public class InMemoryKeyValueStore implements KeyValueStore, AutoCloseable {
 
     @Override
     public void put(String namespace, String key, String value, Duration ttl) {
-        long expireAt = ttl == null || ttl.isZero() || ttl.isNegative()
-                ? 0 : System.currentTimeMillis() + ttl.toMillis();
-        data.computeIfAbsent(ns(namespace), k -> new ConcurrentHashMap<>())
-                .put(key, new Entry(value, expireAt));
+        long expireAt =
+                ttl == null || ttl.isZero() || ttl.isNegative() ? 0 : System.currentTimeMillis() + ttl.toMillis();
+        data.computeIfAbsent(ns(namespace), k -> new ConcurrentHashMap<>()).put(key, new Entry(value, expireAt));
     }
 
     @Override

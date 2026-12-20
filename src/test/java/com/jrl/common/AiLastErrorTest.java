@@ -1,11 +1,11 @@
 package com.jrl.common;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** AiLastError 纯单元测试：近期永久性错误的时间窗口判定。 */
 class AiLastErrorTest {

@@ -17,14 +17,15 @@ public class Rag2Response {
     private List<Map<String, Object>> stages;
     /** 是否使用父子切片、是否启用 Query 改写。 */
     private boolean parentChildEnabled;
+
     private boolean queryRewriteEnabled;
     /** 改写后的问题列表。 */
     private List<String> queries;
+
     private long elapsedMs;
     private String traceId;
 
-    public Rag2Response() {
-    }
+    public Rag2Response() {}
 
     public String getAnswer() {
         return answer;

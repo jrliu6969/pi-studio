@@ -20,12 +20,35 @@ public class AgentProperties {
     /** 单次回答中工具返回文本的长度上限（字符），防止上下文膨胀。 */
     private int maxToolResultChars = 1200;
 
-    public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
-    public double getTemperature() { return temperature; }
-    public void setTemperature(double temperature) { this.temperature = temperature; }
-    public int getMaxHistoryTurns() { return maxHistoryTurns; }
-    public void setMaxHistoryTurns(int maxHistoryTurns) { this.maxHistoryTurns = maxHistoryTurns; }
-    public int getMaxToolResultChars() { return maxToolResultChars; }
-    public void setMaxToolResultChars(int maxToolResultChars) { this.maxToolResultChars = maxToolResultChars; }
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public double getTemperature() {
+        return temperature;
+    }
+
+    public void setTemperature(double temperature) {
+        this.temperature = temperature;
+    }
+
+    public int getMaxHistoryTurns() {
+        return maxHistoryTurns;
+    }
+
+    public void setMaxHistoryTurns(int maxHistoryTurns) {
+        this.maxHistoryTurns = maxHistoryTurns;
+    }
+
+    public int getMaxToolResultChars() {
+        return maxToolResultChars;
+    }
+
+    public void setMaxToolResultChars(int maxToolResultChars) {
+        this.maxToolResultChars = maxToolResultChars;
+    }
 }

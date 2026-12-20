@@ -3,11 +3,6 @@ package com.jrl.cache;
 import com.jrl.common.AnswerResponse;
 import com.jrl.rag2.ChineseTokenizer;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +11,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 /**
  * 语义答案缓存：问法不同但语义相近时复用已有答案，进一步省模型调用。
@@ -98,8 +97,11 @@ public class SemanticAnswerCache {
         }
         if (best != null && bestSim >= threshold) {
             hits.incrementAndGet();
-            logger.info("[语义缓存] 命中 问题={} 相似度={} 复用={}",
-                    abridge(question), String.format("%.3f", bestSim), abridge(best.question));
+            logger.info(
+                    "[语义缓存] 命中 问题={} 相似度={} 复用={}",
+                    abridge(question),
+                    String.format("%.3f", bestSim),
+                    abridge(best.question));
             return best.value;
         }
         misses.incrementAndGet();
@@ -191,14 +193,24 @@ public class SemanticAnswerCache {
         });
     }
 
-    public long getHits() { return hits.get(); }
-    public long getMisses() { return misses.get(); }
+    public long getHits() {
+        return hits.get();
+    }
+
+    public long getMisses() {
+        return misses.get();
+    }
+
     public double getHitRate() {
         long h = hits.get();
         long total = h + misses.get();
         return total == 0 ? 0.0 : (double) h / total;
     }
-    public int size() { return byTenant.values().stream().mapToInt(List::size).sum(); }
+
+    public int size() {
+        return byTenant.values().stream().mapToInt(List::size).sum();
+    }
+
     public void clear() {
         byTenant.clear();
         hits.set(0);

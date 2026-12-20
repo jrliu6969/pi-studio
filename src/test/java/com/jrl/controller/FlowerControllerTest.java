@@ -1,5 +1,11 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.Result;
 import com.jrl.service.FlowerService;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,12 +16,6 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.nullable;
-import static org.mockito.Mockito.*;
-
 /**
  * FlowerController 纯 mock 单元测试：验证"失败文本必须以非 200 返回"的错误语义。
  *
@@ -24,7 +24,9 @@ import static org.mockito.Mockito.*;
  */
 class FlowerControllerTest {
 
-    @Mock private FlowerService flowerService;
+    @Mock
+    private FlowerService flowerService;
+
     private FlowerController controller;
 
     @BeforeEach
@@ -74,7 +76,7 @@ class FlowerControllerTest {
     @Test
     @DisplayName("上传识花：成功文本 -> code=200")
     void upload_success() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", "f.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile file = new MockMultipartFile("file", "f.png", "image/png", new byte[] {1, 2, 3});
         when(flowerService.recognizeFlowerByMultipartFile(any(), nullable(String.class)))
                 .thenReturn("向日葵");
         Result<String> r = controller.recognizeByUpload(file, null);
@@ -102,7 +104,7 @@ class FlowerControllerTest {
     @Test
     @DisplayName("上传识花：service 返回失败文本 -> code=500（走 error 分支）")
     void upload_failureText() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", "f.png", "image/png", new byte[]{1, 2});
+        MockMultipartFile file = new MockMultipartFile("file", "f.png", "image/png", new byte[] {1, 2});
         when(flowerService.recognizeFlowerByMultipartFile(any(), nullable(String.class)))
                 .thenReturn("无法解析图片");
         Result<String> r = controller.recognizeByUpload(file, null);

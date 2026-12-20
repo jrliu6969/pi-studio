@@ -1,15 +1,14 @@
 package com.jrl.cache;
 
 import com.jrl.common.AnswerResponse;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 /**
  * RAG 答案缓存：key = 租户 + 问题 + 历史的哈希，命中直接返回，省一次大模型调用。
@@ -99,14 +98,24 @@ public class AnswerCache {
         return true;
     }
 
-    public long getHits() { return hits.get(); }
-    public long getMisses() { return misses.get(); }
+    public long getHits() {
+        return hits.get();
+    }
+
+    public long getMisses() {
+        return misses.get();
+    }
+
     public double getHitRate() {
         long h = hits.get();
         long total = h + misses.get();
         return total == 0 ? 0.0 : (double) h / total;
     }
-    public int size() { return cache.size(); }
+
+    public int size() {
+        return cache.size();
+    }
+
     public void clear() {
         cache.clear();
         hits.set(0);
@@ -120,10 +129,12 @@ public class AnswerCache {
     private static class CacheEntry {
         final AnswerResponse value;
         long expireAt;
+
         CacheEntry(AnswerResponse value, long expireAt) {
             this.value = value;
             this.expireAt = expireAt;
         }
+
         boolean isExpired() {
             return System.currentTimeMillis() > expireAt;
         }

@@ -1,13 +1,13 @@
 package com.jrl.util;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * AiErrorResolver 纯单元测试：不依赖 Spring 容器、真实 Key 或网络。
@@ -23,10 +23,49 @@ class AiErrorResolverTest {
     }
 
     @Test
+    @DisplayName("模型未装配/缺 Key/InvalidApiKey -> 统一提示指向 .env 配置")
+    void missingKeyUnifiedHint() {
+        Throwable noBean = new IllegalStateException("No bean named 'dashscopeChatModel' available");
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, resolver.resolve(noBean));
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, AiErrorResolver.resolveMessage(noBean));
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, AiErrorResolver.describeStreamFailure(noBean));
+
+        Throwable unwired = new RuntimeException("当前供应商 dashscope 的聊天模型未装配（Bean: dashscopeChatModel），请检查对应配置");
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, resolver.resolve(unwired));
+        assertTrue(AiErrorResolver.isMissingModelKey(unwired));
+
+        Throwable invalidKey = new RuntimeException("HTTP 401 {\"code\":\"InvalidApiKey\",\"message\":\"bad key\"}");
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, resolver.resolve(invalidKey));
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, AiErrorResolver.resolveMessage(invalidKey));
+
+        // 包装多层也要能识别到根因
+        Throwable wrapped = new RuntimeException("调用失败", unwired);
+        assertTrue(AiErrorResolver.isMissingModelKey(wrapped));
+        assertEquals(AiErrorResolver.MISSING_API_KEY_HINT, AiErrorResolver.describeStreamFailure(wrapped));
+    }
+
+    @Test
+    @DisplayName("Qdrant 未连接 -> 统一中文提示")
+    void qdrantUnavailableHint() {
+        Throwable e = io.grpc.Status.UNAVAILABLE.withDescription("io exception").asRuntimeException();
+        assertTrue(AiErrorResolver.isQdrantUnavailable(e));
+        assertFalse(AiErrorResolver.isMissingModelKey(e));
+        assertEquals(AiErrorResolver.QDRANT_UNAVAILABLE_HINT, AiErrorResolver.resolveMessage(e));
+        assertEquals(AiErrorResolver.QDRANT_UNAVAILABLE_HINT, AiErrorResolver.describeStreamFailure(e));
+    }
+
+    @Test
+    @DisplayName("普通业务异常不被误判为缺 Key")
+    void normalErrorNotMissingKey() {
+        assertFalse(AiErrorResolver.isMissingModelKey(new IllegalArgumentException("文档解析失败")));
+        assertFalse(AiErrorResolver.isMissingModelKey(new RuntimeException("HTTP 403 Forbidden")));
+    }
+
+    @Test
     @DisplayName("流式异常：连接重置/Stream processing failed -> 友好中文提示")
     void describeStreamFailure() {
-        String a = AiErrorResolver.describeStreamFailure(
-                new IllegalStateException("Stream processing failed", new java.net.SocketException("Connection reset")));
+        String a = AiErrorResolver.describeStreamFailure(new IllegalStateException(
+                "Stream processing failed", new java.net.SocketException("Connection reset")));
         assertEquals("模型连接中断，请稍后重试", a);
         String b = AiErrorResolver.describeStreamFailure(new RuntimeException("Read timed out"));
         assertEquals("模型连接中断，请稍后重试", b);
@@ -156,8 +195,7 @@ class AiErrorResolverTest {
     @DisplayName("真实 HttpClientErrorException 也能识别 401")
     void resolve_springClientException() {
         Throwable e = HttpClientErrorException.create(
-                HttpStatus.UNAUTHORIZED, "Unauthorized",
-                org.springframework.http.HttpHeaders.EMPTY, new byte[0], null);
+                HttpStatus.UNAUTHORIZED, "Unauthorized", org.springframework.http.HttpHeaders.EMPTY, new byte[0], null);
         assertEquals(401, resolver.resolveCode(e));
     }
 }

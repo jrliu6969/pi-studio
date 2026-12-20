@@ -1,15 +1,14 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.Result;
 import com.jrl.deepthink.CodeExecutionService;
 import com.jrl.deepthink.ShellCommandService;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class TaskControllerTest {
 

@@ -1,9 +1,9 @@
 package com.jrl.config.model;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** ModelRouterProperties 纯单元测试：供应商解析的容错性。 */
 class ModelRouterPropertiesTest {
@@ -20,23 +20,18 @@ class ModelRouterPropertiesTest {
     @Test
     @DisplayName("parse：大小写不敏感")
     void parse_caseInsensitive() {
-        assertEquals(ModelRouterProperties.Provider.OPENAI,
-                ModelRouterProperties.Provider.parse("OpenAI"));
-        assertEquals(ModelRouterProperties.Provider.OLLAMA,
-                ModelRouterProperties.Provider.parse("OLLAMA"));
-        assertEquals(ModelRouterProperties.Provider.DASHSCOPE,
-                ModelRouterProperties.Provider.parse("DashScope"));
+        assertEquals(ModelRouterProperties.Provider.OPENAI, ModelRouterProperties.Provider.parse("OpenAI"));
+        assertEquals(ModelRouterProperties.Provider.OLLAMA, ModelRouterProperties.Provider.parse("OLLAMA"));
+        assertEquals(ModelRouterProperties.Provider.DASHSCOPE, ModelRouterProperties.Provider.parse("DashScope"));
     }
 
     @Test
     @DisplayName("parse：null/空白/未知值一律回退 dashscope")
     void parse_fallback() {
-        assertEquals(ModelRouterProperties.Provider.DASHSCOPE,
-                ModelRouterProperties.Provider.parse(null));
-        assertEquals(ModelRouterProperties.Provider.DASHSCOPE,
-                ModelRouterProperties.Provider.parse("   "));
-        assertEquals(ModelRouterProperties.Provider.DASHSCOPE,
-                ModelRouterProperties.Provider.parse("unknown-provider"));
+        assertEquals(ModelRouterProperties.Provider.DASHSCOPE, ModelRouterProperties.Provider.parse(null));
+        assertEquals(ModelRouterProperties.Provider.DASHSCOPE, ModelRouterProperties.Provider.parse("   "));
+        assertEquals(
+                ModelRouterProperties.Provider.DASHSCOPE, ModelRouterProperties.Provider.parse("unknown-provider"));
     }
 
     @Test

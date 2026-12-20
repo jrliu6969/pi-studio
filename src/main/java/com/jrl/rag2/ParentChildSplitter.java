@@ -1,11 +1,10 @@
 package com.jrl.rag2;
 
 import com.jrl.util.HashUtil;
-import org.springframework.ai.document.Document;
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import org.springframework.ai.document.Document;
+import org.springframework.stereotype.Component;
 
 /**
  * 父子切片：同一段文本生成两级切片。
@@ -26,8 +25,7 @@ public class ParentChildSplitter {
     public static final String META_PAGE = "page";
 
     /** 切分结果：父 + 其子列表。 */
-    public record Family(Document parent, List<Document> children) {
-    }
+    public record Family(Document parent, List<Document> children) {}
 
     /** 按配置大小切分一篇文档，返回若干父子家族。 */
     public List<Family> split(Document doc, int childSize, int parentSize, int overlap) {
@@ -56,8 +54,8 @@ public class ParentChildSplitter {
                 continue;
             }
             // Qdrant 点 ID 必须是合法 UUID，使用确定性 nameUUID 保证同一文档重复入库 ID 稳定
-            String parentId = UUID.nameUUIDFromBytes(
-                    (docKey + "-p" + pIdx).getBytes(StandardCharsets.UTF_8)).toString();
+            String parentId = UUID.nameUUIDFromBytes((docKey + "-p" + pIdx).getBytes(StandardCharsets.UTF_8))
+                    .toString();
             int currentIdx = pIdx++;
             Map<String, Object> pm = new HashMap<>(baseMeta);
             pm.put(META_PARENT_ID, parentId);
@@ -66,7 +64,11 @@ public class ParentChildSplitter {
             if (!page.isEmpty()) {
                 pm.put(META_PAGE, page);
             }
-            Document parent = Document.builder().id(parentId).text(parentText).metadata(pm).build();
+            Document parent = Document.builder()
+                    .id(parentId)
+                    .text(parentText)
+                    .metadata(pm)
+                    .build();
 
             List<Document> children = new ArrayList<>();
             List<String> childTexts = windowSplit(parentText, childSize, overlap);
@@ -76,7 +78,8 @@ public class ParentChildSplitter {
             int cIdx = 0;
             for (String childText : childTexts) {
                 String childId = UUID.nameUUIDFromBytes(
-                        (docKey + "-p" + currentIdx + "-c" + cIdx++).getBytes(StandardCharsets.UTF_8)).toString();
+                                (docKey + "-p" + currentIdx + "-c" + cIdx++).getBytes(StandardCharsets.UTF_8))
+                        .toString();
                 Map<String, Object> cm = new HashMap<>(baseMeta);
                 cm.put(META_PARENT_ID, parentId);
                 cm.put(META_CHILD_ID, childId);
@@ -85,7 +88,11 @@ public class ParentChildSplitter {
                 if (!page.isEmpty()) {
                     cm.put(META_PAGE, page);
                 }
-                Document child = Document.builder().id(childId).text(childText).metadata(cm).build();
+                Document child = Document.builder()
+                        .id(childId)
+                        .text(childText)
+                        .metadata(cm)
+                        .build();
                 children.add(child);
             }
             families.add(new Family(parent, children));

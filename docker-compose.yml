@@ -51,6 +51,8 @@ services:
       qdrant:
         condition: service_started
     environment:
+      # 容器内必须监听 0.0.0.0 才能被宿主机端口映射访问
+      SERVER_ADDRESS: 0.0.0.0
       # 模型供应商与密钥（从 .env 注入，未设置时回退到占位值）
       AI_PROVIDER: ${AI_PROVIDER:-dashscope}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-sk-placeholder}
@@ -76,10 +78,12 @@ services:
       # 额度预算与告警阈值
       DAILY_BUDGET_REQUESTS: ${DAILY_BUDGET_REQUESTS:-200}
       BUDGET_WARN_PERCENT: ${BUDGET_WARN_PERCENT:-70}
-      # 登录鉴权（公网部署请开启并修改默认值）
+      # 登录鉴权：默认关闭（本机开箱即用，服务端口默认映射到宿主机）。
+      # 对外提供服务前请在 .env 中设 SECURITY_ENABLED=true 并配置 SECURITY_PASSWORD / SECURITY_JWT_SECRET；
+      # 开启后首次启动会在 app 日志打印随机初始管理员密码：docker compose logs app | grep -A4 "初始管理员"
       SECURITY_ENABLED: ${SECURITY_ENABLED:-false}
-      SECURITY_PASSWORD: ${SECURITY_PASSWORD:-admin123}
-      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:-pi-studio-dev-secret-change-me-please-32bytes-min}
+      SECURITY_PASSWORD: ${SECURITY_PASSWORD:-}
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:-}
       ACTUATOR_EXPOSURE: ${ACTUATOR_EXPOSURE:-health,info,metrics}
       JAVA_OPTS: ${JAVA_OPTS:-}
     healthcheck:

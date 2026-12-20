@@ -1,11 +1,10 @@
 package com.jrl.rag2;
 
-import org.springframework.stereotype.Component;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.stereotype.Component;
 
 /**
  * RAG 质量指标（启发式、零模型调用）：
@@ -54,8 +53,8 @@ public class Rag2QualityMetrics {
     }
 
     /** 汇总一次评测的三项指标。 */
-    public Map<String, Double> evaluate(String question, String answer,
-                                        List<String> referenceTexts, String expectKeyword) {
+    public Map<String, Double> evaluate(
+            String question, String answer, List<String> referenceTexts, String expectKeyword) {
         return Map.of(
                 "citationCoverage", citationCoverage(referenceTexts, expectKeyword),
                 "answerRelevance", answerRelevance(answer, question),

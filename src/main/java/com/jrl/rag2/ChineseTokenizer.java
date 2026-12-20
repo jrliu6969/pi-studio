@@ -1,7 +1,5 @@
 package com.jrl.rag2;
 
-import org.springframework.stereotype.Component;
-
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
 
 /**
  * 轻量中文分词：正向最大匹配词典 + bigram 兜底，纯 Java 零依赖、离线可用。
@@ -23,13 +22,13 @@ public class ChineseTokenizer {
 
     /** 停用词：常见虚词 + 英文停用词。 */
     private static final Set<String> STOPWORDS = new HashSet<>(Arrays.asList(
-            "的", "了", "和", "是", "在", "有", "与", "及", "或", "这", "那", "我", "你", "他", "它",
-            "吗", "呢", "吧", "啊", "请", "问", "个", "中", "为", "对", "从", "到", "被", "把", "也",
-            "就", "都", "而", "等", "并", "但", "如", "若", "很", "更", "最", "上", "下", "不",
-            "the", "a", "an", "of", "is", "are", "to", "and", "or", "in", "for", "on", "what", "how"));
+            "的", "了", "和", "是", "在", "有", "与", "及", "或", "这", "那", "我", "你", "他", "它", "吗", "呢", "吧", "啊", "请", "问",
+            "个", "中", "为", "对", "从", "到", "被", "把", "也", "就", "都", "而", "等", "并", "但", "如", "若", "很", "更", "最", "上",
+            "下", "不", "the", "a", "an", "of", "is", "are", "to", "and", "or", "in", "for", "on", "what", "how"));
 
     /** 词典：花卉、养护、通用名词动词。空格分隔，启动时构造成 Map 前缀树近似结构。 */
-    private static final String DICT_TEXT = String.join(" ",
+    private static final String DICT_TEXT = String.join(
+            " ",
             // 花卉与植物
             "月季 玫瑰 蔷薇 牡丹 芍药 菊花 荷花 莲花 兰花 蝴蝶兰 多肉 仙人掌 绿萝 吊兰 发财树",
             "花草 花卉 植物 盆栽 鲜花 花瓣 花叶 花苞 花朵 花蕊 枝叶 叶片 叶尖 根系 根部 茎干",

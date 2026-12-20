@@ -36,14 +36,30 @@
 
 ## 快速开始
 
-**环境要求**：JDK 21（LTS，推荐 Temurin 21）+ Maven 3.6+。MySQL 8 和 Qdrant 都是可选项；不想装 JDK 可以直接用 Docker Compose。
+**环境要求**：JDK 21（LTS，推荐 Temurin 21）+ Maven 3.9+。MySQL 8 和 Qdrant 都是可选项；不想装 JDK 可以直接用 Docker（已装 Docker 可跳到方式零一行启动）。首次本机构建需联网下载依赖，约 1–3 分钟。
+
+### 方式零：直接运行预构建镜像（不 clone、不装 JDK）
+
+已安装 Docker 的话，一条命令即可启动（镜像随 `main` 分支自动构建；首次拉取镜像需要几分钟）：
+
+```bash
+docker run -d --name pi-studio -p 127.0.0.1:8080:8080 \
+  -e DASHSCOPE_API_KEY=sk-你的百炼Key \
+  ghcr.io/jrliu6969/pi-studio:latest
+```
+
+然后打开 <http://localhost:8080/>。数据默认存本地内存，重启容器后丢失；需要持久化请用方式二。修改环境变量后先 `docker rm -f pi-studio` 再重新运行上面的命令。没有 Key 时可以去掉 `-e DASHSCOPE_API_KEY=...` 那一行，仍能启动浏览界面，首屏会提示补全配置。
 
 ### 方式一：一键启动（无需 Docker）
 
 - **Windows**：双击根目录的 `start.bat`
 - **macOS / Linux / Git Bash**：在项目根目录执行 `./start.sh`
 
-脚本会自动检查 JDK 版本，首次运行会把 `.env.example` 复制成 `.env`。打开 <http://localhost:8080/>，在 `.env` 里填好 `DASHSCOPE_API_KEY` 后重新运行一次脚本即可开始问答。
+脚本会自动检查 JDK 版本，首次运行会把 `.env.example` 复制成 `.env`，服务就绪后自动打开默认浏览器访问 <http://localhost:8080/>（不想自动打开可在启动前设 `OPEN_BROWSER=0`，Windows 先 `set OPEN_BROWSER=0`）。在 `.env` 里填好 `DASHSCOPE_API_KEY` 后重新运行一次脚本即可开始问答。首次启动会联网下载依赖（约 1–3 分钟）；若 8080 被占用，脚本会提示用 `SERVER_PORT=18080 ./start.sh`（Windows 先 `set SERVER_PORT=18080` 再运行 `start.bat`）换端口。
+
+> 方式一只启动应用本身，不包含 Qdrant。想体验知识库上传与查资料，需要按下方「2 分钟体验路径」的“开始前准备”额外启动 Qdrant；只浏览界面或使用「直接回答」则不需要。
+
+> **关于登录**：默认不开启登录鉴权（`SECURITY_ENABLED=false`），本机打开页面即可使用；服务默认只监听 `127.0.0.1`。对外提供服务或多人共用时，请在 `.env` 里设置 `SECURITY_ENABLED=true`（启动日志会打印一次随机初始管理员密码，账号 `admin`），或用 `SPRING_PROFILES_ACTIVE=prod` 自动开启鉴权与严格模式。想使用固定密码，同时设置 `SECURITY_PASSWORD` 即可。
 
 ```bash
 cp .env.example .env
@@ -61,7 +77,9 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-启动后访问 <http://localhost:8080/>。Compose 会等 MySQL 健康检查通过后再启动应用，默认使用 MySQL 持久化。
+启动后访问 <http://localhost:8080/>。Compose 会等 MySQL 健康检查通过后再启动应用，默认使用 MySQL 持久化。Compose 默认同样不开启鉴权；对外提供服务时在 `.env` 设置 `SECURITY_ENABLED=true`，随机初始管理员密码可在 `docker compose logs app | grep -A4 "初始管理员"` 中查看（或在 `.env` 设置 `SECURITY_PASSWORD`）。
+
+修改 `.env` 后需要重启应用才会生效：在项目根目录执行 `docker compose up -d`（已启动时只会重建变化的服务），或 `docker restart pi-studio-app`。
 
 ### 方式三：分别启动依赖（已有环境）
 
@@ -78,7 +96,18 @@ mvn spring-boot:run
 
 ## 2 分钟体验路径
 
-仓库自带两份示例资料，欢迎页的前两个示例问题就是按它们准备的：
+仓库自带两份示例资料，欢迎页的前两个示例问题就是按它们准备的。
+
+**开始前准备**（各做一次即可）：
+
+1. `.env` 已填好 `DASHSCOPE_API_KEY` 并重启应用（未填时页面首屏会显示“还差一步”的配置卡片）。
+2. 启动 Qdrant（上传与查资料需要；方式一不会自动启动它）：
+   ```bash
+   docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:v1.18.3
+   ```
+   没有 Docker 或暂时跳过 Qdrant 时，可跳过第 2 步：仍能浏览界面和使用「直接回答」，只是知识库上传 / 查资料不可用。
+
+**体验步骤**：
 
 1. 打开 <http://localhost:8080/>，点左下角「**知识库资料**」。
 2. 上传 `samples/制度流程/差旅报销.md`，分类填 `制度流程`；再上传 `samples/养护手册/月季养护.md`，分类填 `养护手册`。
@@ -90,12 +119,18 @@ mvn spring-boot:run
 
 ## 效果预览
 
+> 以下 GIF 与带引用截图使用示例数据渲染，用于展示界面效果；配置自己的真实 Key 后输出以本地模型为准。
+
+![PI Studio 演示：提问 → 流式回答 → 展开引用（演示数据）](docs/images/demo.gif)
+
 | 开发者控制台 | 反馈与评测 |
 |---|---|
 | ![开发者控制台](docs/images/console-overview.png) | ![反馈与评测](docs/images/console-quality.png) |
 
 <details>
-<summary>更多截图：Swagger 中文接口文档</summary>
+<summary>更多截图：带引用的回答、Swagger 中文接口文档</summary>
+
+![带引用的回答（展开参考资料，演示数据）](docs/images/cited-answer.png)
 
 ![Swagger 中文接口文档](docs/images/swagger.png)
 
@@ -114,7 +149,7 @@ mvn spring-boot:run
 | **AI Agent** | 模型自主调用识花、知识库问答、文档检索、系统状态等工具，并返回完整工具轨迹 |
 | **评测与反馈** | 内置 20 题评测集；支持自定义题目与按分类评测；差评转评测候选题；输出命中率、相关性、忠实度、平均耗时 |
 | **模型与存储** | DashScope（默认）/ OpenAI 兼容（DeepSeek、Kimi 等）/ Ollama 本地；MySQL / 本地内存双存储；密钥只从环境变量或本地 `.env` 读取 |
-| **工程化** | 全链路 traceId、结构化日志、Actuator 健康/指标、限流、答案缓存、额度预算、中文 Swagger、JWT 登录鉴权（默认关闭，公网务必开启） |
+| **工程化** | 全链路 traceId、结构化日志、Actuator 健康/指标、限流、答案缓存、额度预算、中文 Swagger、JWT 登录鉴权（默认关闭，开启后初始密码随机生成，默认仅监听本机）、Spotless 格式化、JaCoCo 覆盖率、Testcontainers 集成测试 |
 
 ### 适合这些场景
 
@@ -153,7 +188,10 @@ mvn spring-boot:run
 | `MYSQL_HOST` / `MYSQL_PORT` | `localhost` / `3306` | MySQL 地址 |
 | `MYSQL_DATABASE` / `MYSQL_USERNAME` | `pi_studio` / `pi_studio` | 数据库名与账号 |
 | `MYSQL_PASSWORD` | 无默认值 | 数据库密码，**只放本地 `.env` 或环境变量，不会写入日志或接口** |
-| `SECURITY_ENABLED` / `SECURITY_STRICT` | `false` / `false` | 强制登录鉴权；公网部署用 `SPRING_PROFILES_ACTIVE=prod` |
+| `SECURITY_ENABLED` / `SECURITY_STRICT` | `false` / `false` | 登录鉴权默认关闭（本机开箱即用）；对外部署设为 `true`，`STRICT=true` 时缺省/弱密码或开发密钥会拒绝启动（`prod` profile 自动开启鉴权与严格模式） |
+| `SECURITY_PASSWORD` / `SECURITY_JWT_SECRET` | 空 / 空 | 留空时首次启动随机生成管理员密码并仅打印一次、JWT 使用进程级随机密钥；生产环境请显式配置 |
+| `SECURITY_RESET_PASSWORD` | `false` | 已有用户时设为 `true`：按 `SECURITY_PASSWORD` 重置管理员密码（留空则重新随机生成） |
+| `SERVER_ADDRESS` | `127.0.0.1` | 默认仅本机回环访问；容器/局域网/公网需显式设为 `0.0.0.0` |
 | `CODE_TOOL_ENABLED` | `false` | 可选本地 Python 计算工具（非安全沙箱，仅可信环境开启） |
 | `SHELL_TOOL_ENABLED` | `false` | 可选本地 Shell 命令工具（非安全沙箱，仅可信环境开启；含危险命令拦截/超时/临时目录） |
 | `SHELL_TOOL_SHELL` | `auto` | `auto` 时 Windows 用 `cmd /c`、类 Unix 用 `sh -c`；可填 `bash`/`sh`/`cmd`/`powershell` |
@@ -165,6 +203,8 @@ mvn spring-boot:run
 
 | 文档 | 内容 |
 |---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 使用文档：功能点、使用方式、配置说明、优缺点与常见问题 |
+| [docs/TECHNICAL.md](docs/TECHNICAL.md) | 技术文档：技术栈、实现思路、设计取舍与学习实践路径 |
 | [docs/STARTUP.md](docs/STARTUP.md) | 本机 / IDEA / Docker 启动与常见问题 |
 | [docs/MYSQL.md](docs/MYSQL.md) | MySQL 与内存双存储、完整建表 SQL、备份与排障 |
 | [docs/ENGINEERING.md](docs/ENGINEERING.md) | traceId、额度统计、缓存、限流、鉴权等工程能力说明 |
@@ -202,7 +242,11 @@ start.bat / start.sh 一键启动脚本（无需 Docker）
 
 ```bash
 # 单元测试（默认 mock，不需要 API Key / Qdrant / MySQL）
+# 同时执行 Spotless 格式校验，并在 target/site/jacoco/index.html 生成覆盖率报告
 mvn test
+
+# 一键格式化 Java 代码（Spotless + Palantir 风格）
+mvn spotless:apply
 
 # 真实 Qdrant + 真实模型端到端回归（需先启动应用与 Qdrant，会消耗模型额度）
 node scripts/e2e-qdrant.mjs
@@ -214,7 +258,9 @@ DOCS_DIR=./samples node scripts/e2e-docs.mjs
 TEST_IMAGE=/path/to/flower.jpg node scripts/e2e-full.mjs
 ```
 
-端到端脚本使用独立测试租户，结束后自动清理测试数据。真实 MySQL 契约测试在设置 `MYSQL_PASSWORD` 后运行 `mvn test -Dtest=KeyValueStoreContractTest`。
+- 当前共 **318 个自动化测试**；JaCoCo 行覆盖率约 **67.5%**、分支覆盖率约 **49.4%**（以本机最新报告为准）。
+- **Testcontainers**：`MySqlPersistenceTest` 会用真实 MySQL 8.4 容器验证建表、KV 读写、TTL、重连持久化与账号 BCrypt 存储；本机没有 Docker 时自动跳过，GitHub Actions 的 ubuntu runner 会自动执行。
+- 端到端脚本使用独立测试租户，结束后自动清理测试数据。真实 MySQL 契约测试在设置 `MYSQL_PASSWORD` 后运行 `mvn test -Dtest=KeyValueStoreContractTest`。
 
 ## 常见问题
 
@@ -238,6 +284,12 @@ A：当前构建基线为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibab
 
 **Q：会泄露我的 Key 或数据库密码吗？**  
 A：密钥只从环境变量或本地 `.env` 读取；`.env` 已被 `.gitignore` 忽略；日志、健康检查与只读就绪接口只返回“是否已配置”，不返回密钥内容。
+
+**Q：需要登录鉴权 / 忘了初始密码？**  
+A：默认不开启鉴权（`SECURITY_ENABLED=false`），本机可直接使用。对外提供服务时设 `SECURITY_ENABLED=true`（或 `prod` profile）；此时不再内置 `admin123`，未设置 `SECURITY_PASSWORD` 时首次启动日志会打印一次 16 位随机管理员密码（账号 `admin`）；若日志已丢失，可设 `SECURITY_RESET_PASSWORD=true` 重启重置，或直接配置 `SECURITY_PASSWORD`。
+
+**Q：怎样让局域网或公网访问？**  
+A：服务默认只监听 `127.0.0.1`。对外提供访问时设 `SERVER_ADDRESS=0.0.0.0`，并使用 `SPRING_PROFILES_ACTIVE=prod`（强制严格模式，必须显式提供强 `SECURITY_PASSWORD` 与至少 32 字节的 `SECURITY_JWT_SECRET`），同时按需配置 `SECURITY_ALLOWED_ORIGINS`。
 
 ## 路线图
 

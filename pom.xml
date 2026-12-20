@@ -155,14 +155,14 @@
         <!-- 5.2 安全：Spring Security 登录 / 鉴权          -->
         <!-- ========================================== -->
         <!-- 提供认证过滤链、BCrypt 密码加密与会话/无状态鉴权能力。
-             本项目默认 app.security.enabled=false（全部接口放行），
-             需要通过 SECURITY_ENABLED=true 显式开启后才强制鉴权。 -->
+             本项目默认 app.security.enabled=false（全部接口放行，便于本机开箱即用），
+             对外部署请设置 SECURITY_ENABLED=true（或 prod profile）开启强制鉴权。 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <!-- spring-security-test：MockMvc 的 @WithMockUser / SecurityMockMvcRequestPostProcessors，
-             仅测试期生效，用于验证“默认放行 / 开启后拦截”两种模式。 -->
+             仅测试期生效，用于验证“默认放行 / 显式开启”两种模式。 -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
@@ -220,6 +220,18 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Testcontainers：用真实 MySQL 容器验证持久化与账号存储（版本由 Spring Boot BOM 管理）。
+             本机无 Docker 时测试自动跳过（@Testcontainers(disabledWithoutDocker = true)），CI 中自动执行。 -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <!-- ========================================== -->
@@ -264,6 +276,53 @@
                 <configuration>
                     <excludedGroups>integration</excludedGroups>
                 </configuration>
+            </plugin>
+            <!-- Spotless：统一 Java 代码风格。绑定到 validate 阶段，mvn test/package 会自动校验；
+                 本地可用 mvn spotless:apply 一键格式化。 -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.4.0</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>2.103.0</version>
+                        </palantirJavaFormat>
+                        <removeUnusedImports/>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotless-check</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- JaCoCo：测试期采集覆盖率，mvn test 后报告输出到 target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

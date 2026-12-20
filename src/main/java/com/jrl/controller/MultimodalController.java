@@ -5,14 +5,12 @@ import com.jrl.common.FlowerRagResponse;
 import com.jrl.common.MultimodalResponse;
 import com.jrl.common.Result;
 import com.jrl.service.MultimodalService;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 多模态入口：识花×知识库联动、通用图片问答、多图诊断、场景清单。

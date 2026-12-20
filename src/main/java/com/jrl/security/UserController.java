@@ -2,6 +2,9 @@ package com.jrl.security;
 
 import com.jrl.auth.UserStore;
 import com.jrl.common.Result;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,11 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-/** 用户管理：启用鉴权后仅 ADMIN 可操作；默认放行模式下任何人可调用（与全局策略一致）。 */
+/** 用户管理：开启鉴权时仅 ADMIN 可操作；默认关闭鉴权时与全局策略一致，任何人可调用。 */
 @RestController
 @RequestMapping("/api/auth/users")
 public class UserController {
@@ -48,8 +47,8 @@ public class UserController {
         if (userStore.exists(request.username())) {
             return Result.badRequest("用户已存在");
         }
-        List<String> roles = request.roles() == null || request.roles().isEmpty()
-                ? List.of("ROLE_USER") : request.roles();
+        List<String> roles =
+                request.roles() == null || request.roles().isEmpty() ? List.of("ROLE_USER") : request.roles();
         try {
             userStore.createUser(request.username(), request.password(), roles);
             return Result.success("用户创建成功");

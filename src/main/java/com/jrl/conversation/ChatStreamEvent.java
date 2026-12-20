@@ -1,7 +1,6 @@
 package com.jrl.conversation;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-
 import java.util.List;
 import java.util.Map;
 
@@ -21,14 +20,13 @@ public class ChatStreamEvent {
     private String error;
     /** 深度思考步骤事件字段：步骤 key / 标题（复用 title）/ 状态（running|done）/ 补充说明。 */
     private String step;
+
     private String status;
     private String detail;
 
-    public ChatStreamEvent() {
-    }
+    public ChatStreamEvent() {}
 
-    public static ChatStreamEvent meta(String sessionId, String messageId, String mode,
-                                       String traceId, String title) {
+    public static ChatStreamEvent meta(String sessionId, String messageId, String mode, String traceId, String title) {
         ChatStreamEvent e = new ChatStreamEvent();
         e.type = "meta";
         e.sessionId = sessionId;
@@ -55,8 +53,8 @@ public class ChatStreamEvent {
         return e;
     }
 
-    public static ChatStreamEvent done(String sessionId, String messageId, String mode,
-                                       String traceId, long elapsedMs, String title) {
+    public static ChatStreamEvent done(
+            String sessionId, String messageId, String mode, String traceId, long elapsedMs, String title) {
         ChatStreamEvent e = new ChatStreamEvent();
         e.type = "done";
         e.sessionId = sessionId;
@@ -86,42 +84,107 @@ public class ChatStreamEvent {
         return e;
     }
 
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
+    public String getType() {
+        return type;
+    }
 
-    public String getSessionId() { return sessionId; }
-    public void setSessionId(String sessionId) { this.sessionId = sessionId; }
+    public void setType(String type) {
+        this.type = type;
+    }
 
-    public String getMessageId() { return messageId; }
-    public void setMessageId(String messageId) { this.messageId = messageId; }
+    public String getSessionId() {
+        return sessionId;
+    }
 
-    public String getMode() { return mode; }
-    public void setMode(String mode) { this.mode = mode; }
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
+    }
 
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    public String getMessageId() {
+        return messageId;
+    }
 
-    public String getTraceId() { return traceId; }
-    public void setTraceId(String traceId) { this.traceId = traceId; }
+    public void setMessageId(String messageId) {
+        this.messageId = messageId;
+    }
 
-    public String getText() { return text; }
-    public void setText(String text) { this.text = text; }
+    public String getMode() {
+        return mode;
+    }
 
-    public List<Map<String, Object>> getReferences() { return references; }
-    public void setReferences(List<Map<String, Object>> references) { this.references = references; }
+    public void setMode(String mode) {
+        this.mode = mode;
+    }
 
-    public Long getElapsedMs() { return elapsedMs; }
-    public void setElapsedMs(Long elapsedMs) { this.elapsedMs = elapsedMs; }
+    public String getTitle() {
+        return title;
+    }
 
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-    public String getStep() { return step; }
-    public void setStep(String step) { this.step = step; }
+    public String getTraceId() {
+        return traceId;
+    }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setTraceId(String traceId) {
+        this.traceId = traceId;
+    }
 
-    public String getDetail() { return detail; }
-    public void setDetail(String detail) { this.detail = detail; }
+    public String getText() {
+        return text;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public List<Map<String, Object>> getReferences() {
+        return references;
+    }
+
+    public void setReferences(List<Map<String, Object>> references) {
+        this.references = references;
+    }
+
+    public Long getElapsedMs() {
+        return elapsedMs;
+    }
+
+    public void setElapsedMs(Long elapsedMs) {
+        this.elapsedMs = elapsedMs;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
+    }
+
+    public String getStep() {
+        return step;
+    }
+
+    public void setStep(String step) {
+        this.step = step;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getDetail() {
+        return detail;
+    }
+
+    public void setDetail(String detail) {
+        this.detail = detail;
+    }
 }

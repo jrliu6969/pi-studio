@@ -1,11 +1,10 @@
 package com.jrl.util;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /** MD5Util 纯单元测试。 */
 class MD5UtilTest {
@@ -13,8 +12,7 @@ class MD5UtilTest {
     @Test
     @DisplayName("已知明文 -> 已知 MD5")
     void knownHash() {
-        assertEquals("5d41402abc4b2a76b9719d911017c592",
-                MD5Util.getMD5("hello".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("5d41402abc4b2a76b9719d911017c592", MD5Util.getMD5("hello".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

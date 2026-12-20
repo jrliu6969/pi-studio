@@ -69,7 +69,9 @@ public class ModelRouterProperties {
     }
 
     public enum Provider {
-        DASHSCOPE, OPENAI, OLLAMA;
+        DASHSCOPE,
+        OPENAI,
+        OLLAMA;
 
         public static Provider parse(String value) {
             if (value == null || value.isBlank()) {

@@ -1,13 +1,12 @@
 package com.jrl.config;
 
-import org.springframework.boot.SpringApplication;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.boot.EnvironmentPostProcessor;
+import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 兜底处理 .env 中留空的模型 Key：Spring 的占位符默认值只在属性“缺失”时生效，

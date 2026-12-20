@@ -41,7 +41,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AiCallException.class)
     public Result<Void> handleAiCall(AiCallException e) {
         // AI 异常已在 service 层记录精简日志，这里不再重复打印
-        return Result.error(e.getCode(), e.getMessage());
+        String message = e.getMessage();
+        if (AiErrorResolver.isMissingModelKey(e)) {
+            message = AiErrorResolver.MISSING_API_KEY_HINT;
+        } else if (AiErrorResolver.isQdrantUnavailable(e)) {
+            message = AiErrorResolver.QDRANT_UNAVAILABLE_HINT;
+        }
+        return Result.error(e.getCode(), message);
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)

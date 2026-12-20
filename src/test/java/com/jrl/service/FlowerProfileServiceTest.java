@@ -1,18 +1,15 @@
 package com.jrl.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.FlowerProfile;
-import com.jrl.config.model.ModelOptionsFactory;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
-
-import static org.mockito.Mockito.mock;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class FlowerProfileServiceTest {
 

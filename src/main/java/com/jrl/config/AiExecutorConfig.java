@@ -1,15 +1,14 @@
 package com.jrl.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 /**
  * AI 调用与异步入库专用线程池：避免阻塞 I/O 占用 ForkJoinPool.commonPool，
@@ -44,7 +43,13 @@ public class AiExecutorConfig {
         int core = Math.max(1, coreSize);
         int max = Math.max(core, maxSize);
         int queue = Math.max(1, queueCapacity);
-        return new ThreadPoolExecutor(core, max, 60, TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(queue), factory, new ThreadPoolExecutor.AbortPolicy());
+        return new ThreadPoolExecutor(
+                core,
+                max,
+                60,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(queue),
+                factory,
+                new ThreadPoolExecutor.AbortPolicy());
     }
 }

@@ -3,19 +3,18 @@ package com.jrl.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.Result;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 
 /** 安全过滤器提前返回时，仍使用项目统一的 {@link Result} JSON 契约（带 traceId）。 */
 final class SecurityResponses {
 
     private SecurityResponses() {}
 
-    static void writeError(HttpServletResponse response, ObjectMapper objectMapper,
-                           HttpStatus status, String message) throws IOException {
+    static void writeError(HttpServletResponse response, ObjectMapper objectMapper, HttpStatus status, String message)
+            throws IOException {
         if (response.isCommitted()) {
             return;
         }

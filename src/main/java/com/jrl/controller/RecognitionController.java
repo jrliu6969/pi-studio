@@ -4,6 +4,9 @@ import com.jrl.annotation.RateLimit;
 import com.jrl.common.RecognitionResponse;
 import com.jrl.common.Result;
 import com.jrl.service.RecognitionService;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,10 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 通用拍照识别入口：花卉植物 / 动物 / 物品 三大领域，30 个细化分支。
@@ -43,7 +42,8 @@ public class RecognitionController {
             @PathVariable String domain,
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String branch,
-            @RequestParam(required = false) String question) throws IOException {
+            @RequestParam(required = false) String question)
+            throws IOException {
         return Result.success(recognitionService.recognize(domain, branch, file, question));
     }
 
@@ -54,7 +54,8 @@ public class RecognitionController {
             @PathVariable String domain,
             @PathVariable String branch,
             @RequestParam("file") MultipartFile file,
-            @RequestParam(required = false) String question) throws IOException {
+            @RequestParam(required = false) String question)
+            throws IOException {
         return Result.success(recognitionService.recognize(domain, branch, file, question));
     }
 }

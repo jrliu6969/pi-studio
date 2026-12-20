@@ -1,5 +1,7 @@
 package com.jrl.interceptor;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.annotation.RateLimit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -7,8 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RateLimitInterceptorTest {
 
@@ -41,8 +41,7 @@ class RateLimitInterceptorTest {
         assertEquals(429, resA.getStatus());
 
         MockHttpServletRequest reqB = requestWithTenant("orgB");
-        assertTrue(interceptor.preHandle(reqB, new MockHttpServletResponse(), handler("tenantHandler")),
-                "另一租户应有独立配额");
+        assertTrue(interceptor.preHandle(reqB, new MockHttpServletResponse(), handler("tenantHandler")), "另一租户应有独立配额");
     }
 
     @Test
@@ -78,7 +77,8 @@ class RateLimitInterceptorTest {
         MockHttpServletRequest second = new MockHttpServletRequest();
         second.setRemoteAddr("5.6.7.8");
         second.addHeader("X-Forwarded-For", "8.8.8.8");
-        assertFalse(interceptor.preHandle(second, new MockHttpServletResponse(), handler("ipHandler")),
+        assertFalse(
+                interceptor.preHandle(second, new MockHttpServletResponse(), handler("ipHandler")),
                 "同一真实 IP 伪造不同 XFF 仍应命中同一限流桶");
     }
 

@@ -16,13 +16,8 @@ import com.jrl.service.AdvancedRagService;
 import com.jrl.service.ChatService;
 import com.jrl.service.DirectChatService;
 import com.jrl.service.Rag2Service;
+import com.jrl.util.AiErrorResolver;
 import com.jrl.util.CategoryUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import reactor.core.publisher.Flux;
-import reactor.core.scheduler.Schedulers;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,6 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 /**
  * 统一问答编排：维护服务端会话历史，按 mode 路由到既有三条问答链路，
@@ -47,9 +46,12 @@ public class ChatServiceImpl implements ChatService {
     private final ConversationStore conversationStore;
     private final DeepThinkService deepThinkService;
 
-    public ChatServiceImpl(DirectChatService directChatService, AdvancedRagService advancedRagService,
-                           Rag2Service rag2Service, ConversationStore conversationStore,
-                           DeepThinkService deepThinkService) {
+    public ChatServiceImpl(
+            DirectChatService directChatService,
+            AdvancedRagService advancedRagService,
+            Rag2Service rag2Service,
+            ConversationStore conversationStore,
+            DeepThinkService deepThinkService) {
         this.directChatService = directChatService;
         this.advancedRagService = advancedRagService;
         this.rag2Service = rag2Service;
@@ -76,8 +78,15 @@ public class ChatServiceImpl implements ChatService {
         ChatMessage assistant = assistantMessage(assistantId, result, mode);
         Conversation saved = conversationStore.appendMessage(conv.getId(), assistant);
 
-        return new ChatAnswer(saved.getId(), assistantId, saved.getTitle(), result.answer(), mode,
-                result.references(), result.traceId(), System.currentTimeMillis() - start);
+        return new ChatAnswer(
+                saved.getId(),
+                assistantId,
+                saved.getTitle(),
+                result.answer(),
+                mode,
+                result.references(),
+                result.traceId(),
+                System.currentTimeMillis() - start);
     }
 
     @Override
@@ -99,25 +108,51 @@ public class ChatServiceImpl implements ChatService {
 
         return Flux.defer(() -> {
             if ("deep".equals(mode)) {
-                return streamDeep(question, organId, categories, history, sessionId, assistantId, mode,
-                        traceId, title, start, meta);
+                return streamDeep(
+                        question,
+                        organId,
+                        categories,
+                        history,
+                        sessionId,
+                        assistantId,
+                        mode,
+                        traceId,
+                        title,
+                        start,
+                        meta);
             }
             if ("advanced".equals(mode)) {
-                return streamAdvanced(question, organId, history, categories, sessionId, assistantId, mode,
-                        traceId, title, start, meta);
+                return streamAdvanced(
+                        question,
+                        organId,
+                        history,
+                        categories,
+                        sessionId,
+                        assistantId,
+                        mode,
+                        traceId,
+                        title,
+                        start,
+                        meta);
             }
             if ("basic".equals(mode)) {
                 return streamBasic(question, history, sessionId, assistantId, mode, traceId, title, start, meta);
             }
-            return streamRag2(question, organId, history, categories, sessionId, assistantId, mode,
-                    traceId, title, start, meta);
+            return streamRag2(
+                    question, organId, history, categories, sessionId, assistantId, mode, traceId, title, start, meta);
         });
     }
 
-    private Flux<ChatStreamEvent> streamBasic(String question, List<Map<String, String>> history,
-                                              String sessionId, String assistantId, String mode,
-                                              String traceId, String title, long start,
-                                              ChatStreamEvent meta) {
+    private Flux<ChatStreamEvent> streamBasic(
+            String question,
+            List<Map<String, String>> history,
+            String sessionId,
+            String assistantId,
+            String mode,
+            String traceId,
+            String title,
+            long start,
+            ChatStreamEvent meta) {
         StringBuilder answer = new StringBuilder();
         Flux<ChatStreamEvent> body;
         try {
@@ -126,7 +161,7 @@ public class ChatServiceImpl implements ChatService {
                 return ChatStreamEvent.delta(sessionId, chunk);
             });
         } catch (RuntimeException e) {
-            return Flux.just(meta, ChatStreamEvent.error(sessionId, safeMessage(e)));
+            return Flux.just(meta, ChatStreamEvent.error(sessionId, streamErrorMessage(e)));
         }
         return Flux.concat(Flux.just(meta), body)
                 .concatWith(Flux.defer(() -> {
@@ -136,17 +171,24 @@ public class ChatServiceImpl implements ChatService {
                     }
                     AnswerResult result = new AnswerResult(finalAnswer, List.of(), traceId);
                     conversationStore.appendMessage(sessionId, assistantMessage(assistantId, result, mode));
-                    return Flux.just(ChatStreamEvent.done(sessionId, assistantId, mode, traceId,
-                            System.currentTimeMillis() - start, title));
+                    return Flux.just(ChatStreamEvent.done(
+                            sessionId, assistantId, mode, traceId, System.currentTimeMillis() - start, title));
                 }))
-                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, safeMessage(e))));
+                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, streamErrorMessage(e))));
     }
 
-    private Flux<ChatStreamEvent> streamRag2(String question, String organId,
-                                             List<Map<String, String>> history, List<String> categories,
-                                             String sessionId, String assistantId, String mode,
-                                             String traceId, String title, long start,
-                                             ChatStreamEvent meta) {
+    private Flux<ChatStreamEvent> streamRag2(
+            String question,
+            String organId,
+            List<Map<String, String>> history,
+            List<String> categories,
+            String sessionId,
+            String assistantId,
+            String mode,
+            String traceId,
+            String title,
+            long start,
+            ChatStreamEvent meta) {
         StringBuilder answer = new StringBuilder();
         List<Map<String, Object>> references = new ArrayList<>();
         AtomicBoolean failed = new AtomicBoolean(false);
@@ -154,7 +196,7 @@ public class ChatServiceImpl implements ChatService {
         try {
             source = rag2Service.askStream(question, organId, history, categories);
         } catch (RuntimeException e) {
-            return Flux.just(meta, ChatStreamEvent.error(sessionId, safeMessage(e)));
+            return Flux.just(meta, ChatStreamEvent.error(sessionId, streamErrorMessage(e)));
         }
         Flux<ChatStreamEvent> body = source.concatMap(frame -> {
             List<ChatStreamEvent> events = new ArrayList<>();
@@ -186,18 +228,24 @@ public class ChatServiceImpl implements ChatService {
                     }
                     AnswerResult result = new AnswerResult(finalAnswer, new ArrayList<>(references), traceId);
                     conversationStore.appendMessage(sessionId, assistantMessage(assistantId, result, mode));
-                    return Flux.just(ChatStreamEvent.done(sessionId, assistantId, mode, traceId,
-                            System.currentTimeMillis() - start, title));
+                    return Flux.just(ChatStreamEvent.done(
+                            sessionId, assistantId, mode, traceId, System.currentTimeMillis() - start, title));
                 }))
-                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, safeMessage(e))));
+                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, streamErrorMessage(e))));
     }
 
-    private Flux<ChatStreamEvent> streamAdvanced(String question, String organId,
-                                                 List<Map<String, String>> history,
-                                                 List<String> categories,
-                                                 String sessionId, String assistantId, String mode,
-                                                 String traceId, String title, long start,
-                                                 ChatStreamEvent meta) {
+    private Flux<ChatStreamEvent> streamAdvanced(
+            String question,
+            String organId,
+            List<Map<String, String>> history,
+            List<String> categories,
+            String sessionId,
+            String assistantId,
+            String mode,
+            String traceId,
+            String title,
+            long start,
+            ChatStreamEvent meta) {
         StringBuilder answer = new StringBuilder();
         List<Map<String, Object>> references = new ArrayList<>();
         AtomicBoolean failed = new AtomicBoolean(false);
@@ -205,7 +253,7 @@ public class ChatServiceImpl implements ChatService {
         try {
             source = advancedRagService.askWithOrganStream(question, organId, history, categories);
         } catch (RuntimeException e) {
-            return Flux.just(meta, ChatStreamEvent.error(sessionId, safeMessage(e)));
+            return Flux.just(meta, ChatStreamEvent.error(sessionId, streamErrorMessage(e)));
         }
         Flux<ChatStreamEvent> body = source.concatMap(frame -> {
             List<ChatStreamEvent> events = new ArrayList<>();
@@ -237,19 +285,21 @@ public class ChatServiceImpl implements ChatService {
                     }
                     AnswerResult result = new AnswerResult(finalAnswer, new ArrayList<>(references), traceId);
                     conversationStore.appendMessage(sessionId, assistantMessage(assistantId, result, mode));
-                    return Flux.just(ChatStreamEvent.done(sessionId, assistantId, mode, traceId,
-                            System.currentTimeMillis() - start, title));
+                    return Flux.just(ChatStreamEvent.done(
+                            sessionId, assistantId, mode, traceId, System.currentTimeMillis() - start, title));
                 }))
-                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, safeMessage(e))));
+                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, streamErrorMessage(e))));
     }
 
-    private AnswerResult runDeepSync(String question, String organId, List<String> categories,
-                                     List<Map<String, String>> history) {
+    private AnswerResult runDeepSync(
+            String question, String organId, List<String> categories, List<Map<String, String>> history) {
         String traceId = TraceContext.current();
         List<ChatStreamEvent> events;
         try {
-            events = deepThinkService.think(question, organId, categories, history)
-                    .collectList().block(Duration.ofSeconds(180));
+            events = deepThinkService
+                    .think(question, organId, categories, history)
+                    .collectList()
+                    .block(Duration.ofSeconds(180));
         } catch (Exception e) {
             throw new AiCallException(502, "深度思考失败：" + safeMessage(e));
         }
@@ -276,10 +326,18 @@ public class ChatServiceImpl implements ChatService {
         return new AnswerResult(text, references, traceId);
     }
 
-    private Flux<ChatStreamEvent> streamDeep(String question, String organId, List<String> categories,
-                                             List<Map<String, String>> history,
-                                             String sessionId, String assistantId, String mode, String traceId,
-                                             String title, long start, ChatStreamEvent meta) {
+    private Flux<ChatStreamEvent> streamDeep(
+            String question,
+            String organId,
+            List<String> categories,
+            List<Map<String, String>> history,
+            String sessionId,
+            String assistantId,
+            String mode,
+            String traceId,
+            String title,
+            long start,
+            ChatStreamEvent meta) {
         StringBuilder answer = new StringBuilder();
         List<Map<String, Object>> references = new ArrayList<>();
         LinkedHashMap<String, Map<String, Object>> steps = new LinkedHashMap<>();
@@ -288,7 +346,7 @@ public class ChatServiceImpl implements ChatService {
         try {
             source = deepThinkService.think(question, organId, categories, history);
         } catch (RuntimeException e) {
-            return Flux.just(meta, ChatStreamEvent.error(sessionId, safeMessage(e)));
+            return Flux.just(meta, ChatStreamEvent.error(sessionId, streamErrorMessage(e)));
         }
         Flux<ChatStreamEvent> body = source.concatMap(event -> {
             if ("references".equals(event.getType()) && event.getReferences() != null) {
@@ -332,14 +390,14 @@ public class ChatServiceImpl implements ChatService {
                     ChatMessage assistant = assistantMessage(assistantId, result, mode);
                     assistant.setSteps(new ArrayList<>(steps.values()));
                     conversationStore.appendMessage(sessionId, assistant);
-                    return Flux.just(ChatStreamEvent.done(sessionId, assistantId, mode, traceId,
-                            System.currentTimeMillis() - start, title));
+                    return Flux.just(ChatStreamEvent.done(
+                            sessionId, assistantId, mode, traceId, System.currentTimeMillis() - start, title));
                 }))
-                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, safeMessage(e))));
+                .onErrorResume(e -> Flux.just(ChatStreamEvent.error(sessionId, streamErrorMessage(e))));
     }
 
-    private AnswerResult answer(String question, String organId, List<Map<String, String>> history,
-                                String mode, List<String> categories) {
+    private AnswerResult answer(
+            String question, String organId, List<Map<String, String>> history, String mode, List<String> categories) {
         String traceId = TraceContext.current();
         if ("basic".equals(mode)) {
             String ans = directChatService.chat(question, history);
@@ -351,31 +409,34 @@ public class ChatServiceImpl implements ChatService {
         if ("rag2".equals(mode)) {
             Rag2Response r = rag2Service.ask(question, organId, history, categories);
             String ans = r.getAnswer() == null || r.getAnswer().isBlank() ? "根据已知信息无法回答" : r.getAnswer();
-            return new AnswerResult(ans.trim(),
-                    r.getReferences() == null ? List.of() : r.getReferences(), traceId);
+            return new AnswerResult(ans.trim(), r.getReferences() == null ? List.of() : r.getReferences(), traceId);
         }
         AnswerResponse r = advancedRagService.askWithOrgan(question, organId, history, categories);
         String ans = r.getAnswer() == null || r.getAnswer().isBlank() ? "根据已知信息无法回答" : r.getAnswer();
-        return new AnswerResult(ans.trim(),
-                r.getReferences() == null ? List.of() : r.getReferences(), traceId);
+        return new AnswerResult(ans.trim(), r.getReferences() == null ? List.of() : r.getReferences(), traceId);
     }
 
     private ChatMessage userMessage(String question, String mode) {
-        return new ChatMessage(newId(), "user", question, mode, List.of(),
-                TraceContext.current(), System.currentTimeMillis());
+        return new ChatMessage(
+                newId(), "user", question, mode, List.of(), TraceContext.current(), System.currentTimeMillis());
     }
 
     private ChatMessage assistantMessage(String id, AnswerResult result, String mode) {
-        return new ChatMessage(id, "assistant", result.answer(), mode, result.references(),
-                result.traceId(), System.currentTimeMillis());
+        return new ChatMessage(
+                id,
+                "assistant",
+                result.answer(),
+                mode,
+                result.references(),
+                result.traceId(),
+                System.currentTimeMillis());
     }
 
     private Conversation resolveConversation(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
             return conversationStore.create(null);
         }
-        return conversationStore.get(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("会话不存在：" + sessionId));
+        return conversationStore.get(sessionId).orElseThrow(() -> new IllegalArgumentException("会话不存在：" + sessionId));
     }
 
     private List<Map<String, String>> toHistory(Conversation conv) {
@@ -402,7 +463,9 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private String requireQuestion(ChatRequest request) {
-        if (request == null || request.getQuestion() == null || request.getQuestion().isBlank()) {
+        if (request == null
+                || request.getQuestion() == null
+                || request.getQuestion().isBlank()) {
             throw new IllegalArgumentException("问题不能为空");
         }
         String q = request.getQuestion().trim();
@@ -422,13 +485,22 @@ public class ChatServiceImpl implements ChatService {
             case "advanced", "高级", "balanced", "advanced-rag" -> "advanced";
             case "rag2", "rag2.0", "v2", "accurate" -> "rag2";
             case "deep", "深度思考", "think", "task" -> "deep";
-            default -> throw new IllegalArgumentException(
-                    "不支持的问答模式：" + mode + "（可选：basic / advanced / rag2 / deep）");
+            default -> throw new IllegalArgumentException("不支持的问答模式：" + mode + "（可选：basic / advanced / rag2 / deep）");
         };
     }
 
     private static String newId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    }
+
+    private static String streamErrorMessage(Throwable e) {
+        if (AiErrorResolver.isMissingModelKey(e)) {
+            return AiErrorResolver.MISSING_API_KEY_HINT;
+        }
+        if (AiErrorResolver.isQdrantUnavailable(e)) {
+            return AiErrorResolver.QDRANT_UNAVAILABLE_HINT;
+        }
+        return safeMessage(e);
     }
 
     private static String safeMessage(Throwable e) {
@@ -447,6 +519,5 @@ public class ChatServiceImpl implements ChatService {
         return msg.isEmpty() ? text : msg;
     }
 
-    private record AnswerResult(String answer, List<Map<String, Object>> references, String traceId) {
-    }
+    private record AnswerResult(String answer, List<Map<String, Object>> references, String traceId) {}
 }

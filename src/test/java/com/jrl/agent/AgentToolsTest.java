@@ -1,9 +1,15 @@
 package com.jrl.agent;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.jrl.config.model.ModelRouterProperties;
 import com.jrl.service.AdvancedRagService;
 import com.jrl.service.FlowerService;
 import com.jrl.service.RagQaService;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,20 +19,20 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 /** AgentTools 单元测试：工具正确委派业务能力，并记录轨迹，异常转友好文本。 */
 class AgentToolsTest {
 
-    @Mock private FlowerService flowerService;
-    @Mock private RagQaService ragQaService;
-    @Mock private AdvancedRagService advancedRagService;
-    @Mock private VectorStore vectorStore;
+    @Mock
+    private FlowerService flowerService;
+
+    @Mock
+    private RagQaService ragQaService;
+
+    @Mock
+    private AdvancedRagService advancedRagService;
+
+    @Mock
+    private VectorStore vectorStore;
 
     private ModelRouterProperties props;
     private ToolTraceContext traceContext;
@@ -38,16 +44,14 @@ class AgentToolsTest {
         props = new ModelRouterProperties();
         props.setAiProvider("dashscope");
         traceContext = new ToolTraceContext();
-        tools = new AgentTools(flowerService, ragQaService, advancedRagService,
-                vectorStore, props, traceContext);
+        tools = new AgentTools(flowerService, ragQaService, advancedRagService, vectorStore, props, traceContext);
         traceContext.begin();
     }
 
     @Test
     @DisplayName("recognizeFlower 委派识花服务并记录轨迹")
     void recognizeFlower() {
-        when(flowerService.recognizeFlowerByPath("D:/a.jpg", "什么花"))
-                .thenReturn("这是玫瑰");
+        when(flowerService.recognizeFlowerByPath("D:/a.jpg", "什么花")).thenReturn("这是玫瑰");
         String r = tools.recognizeFlower("D:/a.jpg", "什么花");
         assertEquals("这是玫瑰", r);
         List<ToolTrace> traces = traceContext.end();
@@ -59,8 +63,7 @@ class AgentToolsTest {
     @Test
     @DisplayName("recognizeFlower 异常转友好文本，不抛出")
     void recognizeFlowerError() {
-        when(flowerService.recognizeFlowerByPath(any(), any()))
-                .thenThrow(new RuntimeException("boom"));
+        when(flowerService.recognizeFlowerByPath(any(), any())).thenThrow(new RuntimeException("boom"));
         String r = tools.recognizeFlower("D:/a.jpg", null);
         assertTrue(r.contains("识花失败"));
         assertFalse(r.contains("RuntimeException"));

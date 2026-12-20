@@ -1,11 +1,17 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.agent.AgentRequest;
 import com.jrl.agent.AgentResponse;
 import com.jrl.agent.AgentService;
 import com.jrl.agent.ToolTrace;
 import com.jrl.common.Result;
 import com.jrl.common.StreamResponse;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,17 +19,12 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import reactor.core.publisher.Flux;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /** AgentController 单元测试：入参校验、成功响应、流式映射。 */
 class AgentControllerTest {
 
-    @Mock private AgentService agentService;
+    @Mock
+    private AgentService agentService;
+
     private AgentController controller;
 
     @BeforeEach
@@ -64,8 +65,7 @@ class AgentControllerTest {
     @Test
     @DisplayName("chatStream 把字符串片段映射为 StreamResponse")
     void chatStream() {
-        when(agentService.chatStream(anyString(), anyList()))
-                .thenReturn(Flux.just("你好", "，世界"));
+        when(agentService.chatStream(anyString(), anyList())).thenReturn(Flux.just("你好", "，世界"));
         AgentRequest req = new AgentRequest();
         req.setQuestion("hi");
         Flux<StreamResponse> flux = controller.chatStream(req);

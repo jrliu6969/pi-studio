@@ -3,13 +3,12 @@ package com.jrl.rag2;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.KeyValueStore;
 import jakarta.annotation.PostConstruct;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * BM25 索引持久化：把租户索引序列化进 KeyValueStore，启动时自动恢复。
@@ -64,9 +63,7 @@ public class Bm25Persistence {
     }
 
     private static Document toDocument(TenantSnapshot.DocEntry d) {
-        Document.Builder builder = Document.builder()
-                .id(d.docId())
-                .text(d.text() == null ? "" : d.text());
+        Document.Builder builder = Document.builder().id(d.docId()).text(d.text() == null ? "" : d.text());
         if (d.metadata() != null && !d.metadata().isEmpty()) {
             builder.metadata(d.metadata());
         }

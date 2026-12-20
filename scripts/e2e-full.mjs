@@ -4,7 +4,9 @@
  * 覆盖：静态页/Swagger/Actuator、鉴权用户、缓存额度、识花/拍照识别、多模态、
  * 知识库治理、RAG/统一问答（含流式与深度思考）、会话、反馈、评测、Agent。
  *
- * 用法：BASE_URL=http://localhost:18080 node scripts/e2e-full.mjs
+ * 用法：BASE_URL=http://localhost:18080 E2E_PASSWORD=<管理员密码> node scripts/e2e-full.mjs
+ * 默认关闭鉴权（SECURITY_ENABLED=false），也可用 E2E_TOKEN 直接传入管理员 Token 或设置 SECURITY_ENABLED=true 开启鉴权；
+ * 无论哪种模式都需提供 E2E_PASSWORD（即启动时 SECURITY_PASSWORD）以验证登录/用户管理步骤。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +21,11 @@ const results = [];
 let failures = 0;
 const sessionIds = [];
 let adminToken = '';
+const E2E_USER = process.env.E2E_USER || 'admin';
+const E2E_PASS = process.env.E2E_PASSWORD || process.env.SECURITY_PASSWORD || '';
+let authToken = '';
+let authMode = 'PERMISSIVE';
+let authEnabled = false;
 
 function ok(name, detail) {
   results.push({ name, ok: true, detail: detail || '' });
@@ -43,6 +50,7 @@ async function step(name, fn) {
 async function raw(method, p, opts = {}) {
   const headers = { ...(opts.headers || {}) };
   if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+  else if (authToken && !opts.anonymous) headers['Authorization'] = 'Bearer ' + authToken;
   const init = { method, headers, signal: AbortSignal.timeout(opts.timeoutMs || 180000) };
   if (opts.json !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -118,6 +126,23 @@ async function qdrantPoints(tenant) {
 async function main() {
   console.log(`\n== PI Studio 全功能实操回归 ==\n应用: ${BASE}\n租户: ${TENANT}\n图片: ${IMAGE}\n`);
 
+  // ---------- 鉴权会话初始化（可用 E2E_TOKEN 或 E2E_USER/E2E_PASSWORD 登录） ----------
+  await step('鉴权模式与会话初始化', async () => {
+    authToken = process.env.E2E_TOKEN || '';
+    const st = (await raw('GET', '/api/auth/status', { anonymous: true })).json?.data || {};
+    authMode = st.mode || 'PERMISSIVE';
+    authEnabled = st.enabled === true;
+    if (authEnabled && !authToken) {
+      if (!E2E_PASS) {
+        throw new Error('服务已开启鉴权，请通过 E2E_PASSWORD（或 SECURITY_PASSWORD / E2E_TOKEN）提供管理员凭证');
+      }
+      const login = await api('POST', '/api/auth/login', { json: { username: E2E_USER, password: E2E_PASS } });
+      authToken = login.token;
+    }
+    check(!authEnabled || authToken, '未能取得管理员 Token');
+    return `mode=${authMode}` + (authToken ? `（已登录 ${E2E_USER}）` : '（免登录放行）');
+  });
+
   // ---------- 静态页面 / Swagger / Actuator ----------
   await step('静态页面与安全默认', async () => {
     check((await raw('GET', '/')).text.includes('PI Studio'), '工作台首页异常');
@@ -147,10 +172,11 @@ async function main() {
   // ---------- 鉴权 / 用户 ----------
   await step('鉴权模式与登录/退出/用户管理', async () => {
     const status = await api('GET', '/api/auth/status');
-    check(status.mode === 'PERMISSIVE' && status.enabled === false, '默认应为放行模式');
-    const wrong = await raw('POST', '/api/auth/login', { json: { username: 'admin', password: 'wrong' } });
+    check(status.enabled === authEnabled, '鉴权开关读取不一致');
+    check(!!E2E_PASS, '缺少管理员密码：请通过 E2E_PASSWORD / SECURITY_PASSWORD 提供后再验证登录');
+    const wrong = await raw('POST', '/api/auth/login', { anonymous: true, json: { username: E2E_USER, password: 'wrong-password' } });
     expectFail(wrong, 401);
-    const login = await api('POST', '/api/auth/login', { json: { username: 'admin', password: 'admin123' } });
+    const login = await api('POST', '/api/auth/login', { anonymous: true, json: { username: E2E_USER, password: E2E_PASS } });
     adminToken = login.token;
     check(adminToken && login.roles.includes('ROLE_ADMIN'), '管理员登录失败');
     const me = await api('GET', '/api/auth/me', { token: adminToken });
@@ -172,12 +198,13 @@ async function main() {
     });
     check(denied.json && denied.json.code === 403, '越权创建用户应返回 403，实际 ' + JSON.stringify(denied.json).slice(0, 100));
 
-    // 未登录访问用户列表应 403（无管理员会话）
-    const anon = await raw('GET', '/api/auth/users');
-    check(anon.json && anon.json.code === 403, '匿名访问用户列表应 403');
+    // 未登录访问用户列表：开启鉴权时被过滤器拦截返回 401；显式关闭鉴权时无管理员会话返回 403
+    const anon = await raw('GET', '/api/auth/users', { anonymous: true });
+    const anonExpected = authEnabled ? 401 : 403;
+    check(anon.json && anon.json.code === anonExpected, `匿名访问用户列表应 ${anonExpected}，实际 ` + JSON.stringify(anon.json).slice(0, 100));
 
     // 退出登录：Token 立即失效
-    const tempLogin = await api('POST', '/api/auth/login', { json: { username: 'admin', password: 'admin123' } });
+    const tempLogin = await api('POST', '/api/auth/login', { anonymous: true, json: { username: E2E_USER, password: E2E_PASS } });
     await api('POST', '/api/auth/logout', { token: tempLogin.token });
     const afterLogout = await raw('GET', '/api/auth/me', { token: tempLogin.token });
     check(afterLogout.json && afterLogout.json.code === 401, '退出后 Token 应失效');

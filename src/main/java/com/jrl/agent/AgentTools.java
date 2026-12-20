@@ -5,6 +5,9 @@ import com.jrl.service.AdvancedRagService;
 import com.jrl.service.FlowerService;
 import com.jrl.service.RagQaService;
 import com.jrl.util.TenantValidator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -13,10 +16,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Agent 可调用的工具集。用 Spring AI {@code @Tool} 暴露现有后端能力，
@@ -40,9 +39,13 @@ public class AgentTools {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jrl.rag2.DocumentRegistry documentRegistry;
 
-    public AgentTools(FlowerService flowerService, RagQaService ragQaService,
-                      AdvancedRagService advancedRagService, VectorStore vectorStore,
-                      ModelRouterProperties routerProperties, ToolTraceContext traceContext) {
+    public AgentTools(
+            FlowerService flowerService,
+            RagQaService ragQaService,
+            AdvancedRagService advancedRagService,
+            VectorStore vectorStore,
+            ModelRouterProperties routerProperties,
+            ToolTraceContext traceContext) {
         this.flowerService = flowerService;
         this.ragQaService = ragQaService;
         this.advancedRagService = advancedRagService;
@@ -109,11 +112,13 @@ public class AgentTools {
             List<Document> docs = vectorStore.similaritySearch(builder.build());
             String result = (docs == null || docs.isEmpty())
                     ? "未检索到相关文档"
-                    : docs.stream().map(d -> {
-                        String name = String.valueOf(d.getMetadata().getOrDefault("filename", "未知文档"));
-                        String text = d.getText();
-                        return "【" + name + "】" + (text == null ? "" : text);
-                    }).collect(Collectors.joining("\n---\n"));
+                    : docs.stream()
+                            .map(d -> {
+                                String name = String.valueOf(d.getMetadata().getOrDefault("filename", "未知文档"));
+                                String text = d.getText();
+                                return "【" + name + "】" + (text == null ? "" : text);
+                            })
+                            .collect(Collectors.joining("\n---\n"));
             traceContext.record("retrieveDocuments", args, result, System.currentTimeMillis() - start);
             return result;
         } catch (Exception e) {
@@ -147,8 +152,7 @@ public class AgentTools {
     }
 
     @Tool(description = "统计知识库已入库文档数量与列表。当用户问知识库里有哪些文档、入库了多少篇时使用。")
-    public String countDocuments(
-            @ToolParam(description = "机构 ID，用于知识隔离；不区分机构可留空", required = false) String organId) {
+    public String countDocuments(@ToolParam(description = "机构 ID，用于知识隔离；不区分机构可留空", required = false) String organId) {
         long start = System.currentTimeMillis();
         String args = "organId=" + organId;
         try {
@@ -163,8 +167,11 @@ public class AgentTools {
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> docs = (List<Map<String, Object>>) summary.get("documents");
             for (Map<String, Object> d : docs) {
-                sb.append("\n- ").append(d.get("filename"))
-                        .append("（").append(d.get("chunkCount")).append(" 个切片）");
+                sb.append("\n- ")
+                        .append(d.get("filename"))
+                        .append("（")
+                        .append(d.get("chunkCount"))
+                        .append(" 个切片）");
             }
             String result = sb.toString();
             traceContext.record("countDocuments", args, result, System.currentTimeMillis() - start);

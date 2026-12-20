@@ -9,16 +9,15 @@ import com.jrl.common.TraceContext;
 import com.jrl.service.RecognitionService;
 import com.jrl.service.VisionService;
 import com.jrl.util.MD5Util;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 拍照识别实现：领域分支目录决定提示词，底层复用 VisionService 的
@@ -41,31 +40,30 @@ public class RecognitionServiceImpl implements RecognitionService {
     @Value("${recognition.cache-ttl-minutes:10}")
     private long cacheTtlMinutes;
 
-    public RecognitionServiceImpl(VisionService visionService, ImageCache imageCache,
-                                  ObjectMapper objectMapper) {
+    public RecognitionServiceImpl(VisionService visionService, ImageCache imageCache, ObjectMapper objectMapper) {
         this.visionService = visionService;
         this.imageCache = imageCache;
         this.objectMapper = objectMapper;
     }
 
     @Override
-    public RecognitionResponse recognize(String domainKey, String branchKey,
-                                         MultipartFile file, String question) throws IOException {
+    public RecognitionResponse recognize(String domainKey, String branchKey, MultipartFile file, String question)
+            throws IOException {
         long start = System.currentTimeMillis();
         RecognitionCatalog.Domain domain = RecognitionCatalog.findDomain(domainKey)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "不支持的识别领域：" + domainKey + "（可选：flower / animal / object）"));
+                .orElseThrow(
+                        () -> new IllegalArgumentException("不支持的识别领域：" + domainKey + "（可选：flower / animal / object）"));
         RecognitionCatalog.Branch branch = RecognitionCatalog.findBranch(domain, branchKey)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "不支持的识别分支：" + branchKey + "（可选：" + RecognitionCatalog.branchKeys(domain) + "）"));
 
         validateFile(file);
 
-        String effectiveQuestion = (question == null || question.isBlank())
-                ? branch.defaultQuestion() : question.trim();
+        String effectiveQuestion =
+                (question == null || question.isBlank()) ? branch.defaultQuestion() : question.trim();
         byte[] bytes = file.getBytes();
-        String cacheKey = "rec:" + domain.key() + ":" + branch.key() + ":"
-                + MD5Util.getMD5(bytes) + ":" + effectiveQuestion;
+        String cacheKey =
+                "rec:" + domain.key() + ":" + branch.key() + ":" + MD5Util.getMD5(bytes) + ":" + effectiveQuestion;
 
         String answer = imageCache.get(cacheKey);
         boolean cached = answer != null;
@@ -73,12 +71,15 @@ public class RecognitionServiceImpl implements RecognitionService {
             answer = visionService.describe(bytes, branch.systemPrompt(), effectiveQuestion);
             long ttl = cacheTtlMinutes > 0 ? cacheTtlMinutes : 10;
             imageCache.put(cacheKey, answer, ttl * 60 * 1000);
-            logger.info("[拍照识别] 领域={} 分支={} 模型={} 耗时={}ms traceId={}",
-                    domain.key(), branch.key(), modelName,
-                    System.currentTimeMillis() - start, TraceContext.current());
+            logger.info(
+                    "[拍照识别] 领域={} 分支={} 模型={} 耗时={}ms traceId={}",
+                    domain.key(),
+                    branch.key(),
+                    modelName,
+                    System.currentTimeMillis() - start,
+                    TraceContext.current());
         } else {
-            logger.info("[拍照识别] 缓存命中 领域={} 分支={} traceId={}",
-                    domain.key(), branch.key(), TraceContext.current());
+            logger.info("[拍照识别] 缓存命中 领域={} 分支={} traceId={}", domain.key(), branch.key(), TraceContext.current());
         }
 
         RecognitionResponse out = new RecognitionResponse();

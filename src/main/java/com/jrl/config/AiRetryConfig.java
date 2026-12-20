@@ -1,5 +1,8 @@
 package com.jrl.config;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.retry.NonTransientAiException;
@@ -14,10 +17,6 @@ import org.springframework.core.retry.RetryTemplate;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.ResponseErrorHandler;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.Set;
 
 /**
  * 覆盖 Spring AI 默认的重试策略，修复"403/401 权限错误被反复重试、接口慢、日志刷屏"的问题。
@@ -49,18 +48,17 @@ public class AiRetryConfig {
         // 理由：401/403 等权限错误重试无效；429/5xx 重试会放大限流且让接口长尾等待。
         // 让失败秒级返回、由调用方/前端决定是否重试，体验和可控性都更好。
         // maxRetries(0) 即只执行一次，不进行任何重试。
-        RetryPolicy policy = RetryPolicy.builder()
-                .maxRetries(0)
-                .build();
+        RetryPolicy policy = RetryPolicy.builder().maxRetries(0).build();
         RetryTemplate template = new RetryTemplate(policy);
         template.setRetryListener(new RetryListener() {
             @Override
-            public void onRetryPolicyExhaustion(RetryPolicy retryPolicy, org.springframework.core.retry.Retryable<?> retryable,
-                                                RetryException ex) {
+            public void onRetryPolicyExhaustion(
+                    RetryPolicy retryPolicy, org.springframework.core.retry.Retryable<?> retryable, RetryException ex) {
                 Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                 // 一行摘要 + 异常类名，不打堆栈——这是日志刷屏的根因
                 String msg = cause.getMessage() == null ? "" : cause.getMessage();
-                logger.warn("[AI调用] 失败 {}: {}",
+                logger.warn(
+                        "[AI调用] 失败 {}: {}",
                         cause.getClass().getSimpleName(),
                         msg.length() > 160 ? msg.substring(0, 160) + "..." : msg);
                 // 永久性错误（401/403 等）打标记：底层 SDK 有时会 hang，导致上层只看到超时。
@@ -83,8 +81,9 @@ public class AiRetryConfig {
             }
 
             @Override
-            public void handleError(java.net.URI uri, org.springframework.http.HttpMethod method,
-                                    ClientHttpResponse response) throws IOException {
+            public void handleError(
+                    java.net.URI uri, org.springframework.http.HttpMethod method, ClientHttpResponse response)
+                    throws IOException {
                 int code = response.getStatusCode().value();
                 String body;
                 try {

@@ -6,15 +6,14 @@ import com.jrl.agent.AgentService;
 import com.jrl.annotation.RateLimit;
 import com.jrl.common.Result;
 import com.jrl.common.StreamResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * AI Agent 接口：模型自主调用工具完成请求，并返回工具调用轨迹供前端解释。
@@ -65,8 +64,7 @@ public class AgentController {
         if (question == null || question.isBlank()) {
             return Flux.just(new StreamResponse("问题不能为空"));
         }
-        List<Map<String, String>> history = request.getHistory() == null
-                ? new ArrayList<>() : request.getHistory();
+        List<Map<String, String>> history = request.getHistory() == null ? new ArrayList<>() : request.getHistory();
         return agentService.chatStream(question, history).map(StreamResponse::new);
     }
 

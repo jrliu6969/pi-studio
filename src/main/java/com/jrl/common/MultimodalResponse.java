@@ -21,8 +21,7 @@ public class MultimodalResponse {
     /** 阶段耗时轨迹，例如 [{stage:"识花", ms:820}, {stage:"知识库检索", ms:640}]。 */
     private List<Map<String, Object>> stages;
 
-    public MultimodalResponse() {
-    }
+    public MultimodalResponse() {}
 
     public String getAnswer() {
         return answer;

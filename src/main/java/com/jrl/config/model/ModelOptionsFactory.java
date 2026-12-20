@@ -41,9 +41,11 @@ public class ModelOptionsFactory {
                 var b = OllamaChatOptions.builder().temperature(temperature);
                 yield (explicit ? b.model(model) : b).build();
             }
-            default -> DashScopeChatOptions.builder()
-                    .model(explicit ? model : properties.getChatModel())
-                    .temperature(temperature).build();
+            default ->
+                DashScopeChatOptions.builder()
+                        .model(explicit ? model : properties.getChatModel())
+                        .temperature(temperature)
+                        .build();
         };
     }
 
@@ -54,16 +56,19 @@ public class ModelOptionsFactory {
      */
     public ChatOptions visionOptions(String model, double temperature, int maxTokens) {
         return switch (properties.provider()) {
-            case OPENAI -> OpenAiChatOptions.builder()
-                    .temperature(temperature).maxTokens(maxTokens).build();
-            case OLLAMA -> OllamaChatOptions.builder()
-                    .temperature(temperature).build();
-            default -> DashScopeChatOptions.builder()
-                    .model((model == null || model.isBlank()) ? properties.getVisionModel() : model)
-                    .multiModel(true)   // DashScope 多模态开关，不可省略
-                    .temperature(temperature)
-                    .maxTokens(maxTokens)
-                    .build();
+            case OPENAI ->
+                OpenAiChatOptions.builder()
+                        .temperature(temperature)
+                        .maxTokens(maxTokens)
+                        .build();
+            case OLLAMA -> OllamaChatOptions.builder().temperature(temperature).build();
+            default ->
+                DashScopeChatOptions.builder()
+                        .model((model == null || model.isBlank()) ? properties.getVisionModel() : model)
+                        .multiModel(true) // DashScope 多模态开关，不可省略
+                        .temperature(temperature)
+                        .maxTokens(maxTokens)
+                        .build();
         };
     }
 }

@@ -1,12 +1,11 @@
 package com.jrl.security;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** JWT 签发 / 校验纯单测：零 Spring 上下文、零网络。 */
 class JwtTokenServiceTest {
@@ -35,7 +34,8 @@ class JwtTokenServiceTest {
     void tamperedTokenRejected() {
         JwtTokenService service = service(2);
         String token = service.createToken("alice", List.of("ROLE_USER"));
-        assertThrows(JwtTokenService.JwtTokenException.class,
+        assertThrows(
+                JwtTokenService.JwtTokenException.class,
                 () -> service.verify(token.substring(0, token.length() - 2) + "xx"));
     }
 
@@ -44,8 +44,8 @@ class JwtTokenServiceTest {
     void expiredTokenRejected() {
         JwtTokenService service = service(-1);
         String token = service.createToken("alice", List.of("ROLE_USER"));
-        JwtTokenService.JwtTokenException ex = assertThrows(JwtTokenService.JwtTokenException.class,
-                () -> service.verify(token));
+        JwtTokenService.JwtTokenException ex =
+                assertThrows(JwtTokenService.JwtTokenException.class, () -> service.verify(token));
         assertTrue(ex.getMessage().contains("过期"));
     }
 
@@ -55,8 +55,8 @@ class JwtTokenServiceTest {
         JwtTokenService service = service(2);
         String token = service.createToken("alice", List.of("ROLE_USER"));
         service.revoke(token);
-        JwtTokenService.JwtTokenException ex = assertThrows(JwtTokenService.JwtTokenException.class,
-                () -> service.verify(token));
+        JwtTokenService.JwtTokenException ex =
+                assertThrows(JwtTokenService.JwtTokenException.class, () -> service.verify(token));
         assertTrue(ex.getMessage().contains("失效"));
     }
 
@@ -70,6 +70,27 @@ class JwtTokenServiceTest {
         service.revoke(first);
         assertThrows(JwtTokenService.JwtTokenException.class, () -> service.verify(first));
         assertEquals("admin", service.verify(second).subject(), "退出一个会话不应影响另一个会话");
+    }
+
+    @Test
+    @DisplayName("未配置密钥时每个实例使用独立随机密钥，互不信任")
+    void blankSecretUsesRandomKeyPerInstance() {
+        JwtTokenService first = service(2);
+        JwtTokenService second = service(2);
+        String token = first.createToken("alice", List.of("ROLE_USER"));
+        assertThrows(JwtTokenService.JwtTokenException.class, () -> second.verify(token));
+        assertEquals("alice", first.verify(token).subject());
+    }
+
+    @Test
+    @DisplayName("显式配置相同密钥时跨实例可校验（重启后 Token 仍可用）")
+    void configuredSecretSharedAcrossInstances() {
+        SecurityProperties props = new SecurityProperties();
+        props.setJwtSecret("unit-test-secret-0123456789abcdef0123456789abcdef");
+        JwtTokenService first = new JwtTokenService(props, new ObjectMapper());
+        JwtTokenService second = new JwtTokenService(props, new ObjectMapper());
+        String token = first.createToken("bob", List.of("ROLE_USER"));
+        assertEquals("bob", second.verify(token).subject());
     }
 
     @Test

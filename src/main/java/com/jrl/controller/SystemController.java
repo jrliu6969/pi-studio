@@ -6,14 +6,13 @@ import com.jrl.rag2.DocumentRegistry;
 import com.jrl.store.KeyValueStore;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.core.env.Environment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 首次使用就绪状态：只暴露安全的配置结论（是否已配置模型 Key、存储模式、文档数量），
@@ -29,8 +28,8 @@ public class SystemController {
     private final DocumentRegistry registry;
     private final Environment env;
 
-    public SystemController(ModelRouterProperties router, KeyValueStore store,
-                            DocumentRegistry registry, Environment env) {
+    public SystemController(
+            ModelRouterProperties router, KeyValueStore store, DocumentRegistry registry, Environment env) {
         this.router = router;
         this.store = store;
         this.registry = registry;
@@ -48,7 +47,7 @@ public class SystemController {
                 configured = hasRealKey(env.getProperty("spring.ai.openai.api-key"));
                 if (!configured) {
                     hint = "还没有配置模型 Key：在项目根目录 .env 中填写 OPENAI_API_KEY（以及 OPENAI_BASE_URL），"
-                            + "保存后重新启动应用即可开始问答。";
+                            + "保存后重新启动应用即可开始问答（Docker Compose 环境请执行 docker compose up -d 重启）。";
                 }
             }
             case OLLAMA -> configured = true;
@@ -56,7 +55,7 @@ public class SystemController {
                 configured = hasRealKey(env.getProperty("spring.ai.dashscope.api-key"));
                 if (!configured) {
                     hint = "还没有配置模型 Key：在项目根目录 .env 中填写 DASHSCOPE_API_KEY，"
-                            + "保存后重新启动应用即可开始问答。";
+                            + "保存后重新启动应用即可开始问答（Docker Compose 环境请执行 docker compose up -d 重启）。";
                 }
             }
         }

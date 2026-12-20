@@ -17,9 +17,16 @@ import com.jrl.util.PdfErrorUtil;
 import com.jrl.util.TenantValidator;
 import io.qdrant.client.ConditionFactory;
 import io.qdrant.client.QdrantClient;
-import io.qdrant.client.grpc.JsonWithInt;
 import io.qdrant.client.grpc.Common;
+import io.qdrant.client.grpc.JsonWithInt;
 import io.qdrant.client.grpc.Points;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -32,14 +39,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
-import java.io.IOException;
-import java.time.Duration;
-import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 /**
  * RAG 2.0 编排：Query 改写 → 混合检索 → 父子上下文 → 答案生成 → 增强引用。
  *
@@ -50,7 +49,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class Rag2ServiceImpl implements Rag2Service {
 
     private static final Logger logger = LoggerFactory.getLogger(Rag2ServiceImpl.class);
-    private static final String ANSWER_SYSTEM = "你是知识库问答助手。严格基于提供的检索上下文回答，使用资料时在句末标注对应编号（如【1】【2】）；若上下文不足以回答，直接说“根据已知信息无法回答”，不要编造。";
+    private static final String ANSWER_SYSTEM =
+            "你是知识库问答助手。严格基于提供的检索上下文回答，使用资料时在句末标注对应编号（如【1】【2】）；若上下文不足以回答，直接说“根据已知信息无法回答”，不要编造。";
 
     private final ChatClient answerClient;
     private final HybridRetriever retriever;
@@ -113,15 +113,16 @@ public class Rag2ServiceImpl implements Rag2Service {
     @Autowired(required = false)
     private QdrantVectorStoreProperties qdrantProperties;
 
-    public Rag2ServiceImpl(ChatClient.Builder builder,
-                           HybridRetriever retriever,
-                           Bm25Index bm25Index,
-                           ParentChildSplitter splitter,
-                           QueryRewriter rewriter,
-                           ModelOptionsFactory optionsFactory,
-                           ModelRouterProperties routerProperties,
-                           org.springframework.ai.vectorstore.VectorStore vectorStore,
-                           ObjectProvider<RerankModel> rerankProvider) {
+    public Rag2ServiceImpl(
+            ChatClient.Builder builder,
+            HybridRetriever retriever,
+            Bm25Index bm25Index,
+            ParentChildSplitter splitter,
+            QueryRewriter rewriter,
+            ModelOptionsFactory optionsFactory,
+            ModelRouterProperties routerProperties,
+            org.springframework.ai.vectorstore.VectorStore vectorStore,
+            ObjectProvider<RerankModel> rerankProvider) {
         this.answerClient = builder.build();
         this.retriever = retriever;
         this.bm25Index = bm25Index;
@@ -139,8 +140,8 @@ public class Rag2ServiceImpl implements Rag2Service {
     }
 
     @Override
-    public Rag2Response ask(String question, String organId, List<Map<String, String>> history,
-                            List<String> categories) {
+    public Rag2Response ask(
+            String question, String organId, List<Map<String, String>> history, List<String> categories) {
         long start = System.currentTimeMillis();
         Rag2Response out = new Rag2Response();
         out.setTraceId(TraceContext.current());
@@ -168,11 +169,13 @@ public class Rag2ServiceImpl implements Rag2Service {
         String answer;
         try {
             String userText = buildUserText(context, question, history);
-            answer = answerClient.prompt()
+            answer = answerClient
+                    .prompt()
                     .system(ANSWER_SYSTEM)
                     .user(userText)
                     .options(optionsFactory.chatOptions(null, 0.5).mutate())
-                    .call().content();
+                    .call()
+                    .content();
             if (usageMeter != null) {
                 usageMeter.recordChat("rag2", question, true);
             }
@@ -181,7 +184,7 @@ public class Rag2ServiceImpl implements Rag2Service {
                 usageMeter.recordChat("rag2", question, false);
             }
             logger.warn("[RAG2] 答案生成失败: {}", e.getMessage());
-            answer = "生成回答时发生错误：" + e.getMessage();
+            answer = "生成回答时发生错误：" + AiErrorResolver.resolveMessage(e);
         }
         if (answer == null || answer.isBlank()) {
             answer = "根据已知信息无法回答";
@@ -193,14 +196,18 @@ public class Rag2ServiceImpl implements Rag2Service {
         out.setReferences(buildReferences(finalHits));
         out.setStages(stages);
         out.setElapsedMs(System.currentTimeMillis() - start);
-        logger.info("[RAG2] 问答完成 改写={} 命中={} 耗时={}ms traceId={}",
-                retrieval.queries().size() > 1, finalHits.size(), out.getElapsedMs(), out.getTraceId());
+        logger.info(
+                "[RAG2] 问答完成 改写={} 命中={} 耗时={}ms traceId={}",
+                retrieval.queries().size() > 1,
+                finalHits.size(),
+                out.getElapsedMs(),
+                out.getTraceId());
         return out;
     }
 
     @Override
-    public Flux<StreamResponse> askStream(String question, String organId, List<Map<String, String>> history,
-                                          List<String> categories) {
+    public Flux<StreamResponse> askStream(
+            String question, String organId, List<Map<String, String>> history, List<String> categories) {
         return Flux.defer(() -> {
             String tenant = TenantValidator.validateOrEmpty(organId);
             List<String> cats = CategoryUtil.normalizeList(categories);
@@ -222,7 +229,8 @@ public class Rag2ServiceImpl implements Rag2Service {
             String userText = buildUserText(context, question, history);
             AtomicBoolean recorded = new AtomicBoolean(false);
             AtomicBoolean textEmitted = new AtomicBoolean(false);
-            Flux<StreamResponse> textFlux = answerClient.prompt()
+            Flux<StreamResponse> textFlux = answerClient
+                    .prompt()
                     .system(ANSWER_SYSTEM)
                     .user(userText)
                     .options(optionsFactory.chatOptions(null, 0.5).mutate())
@@ -238,15 +246,12 @@ public class Rag2ServiceImpl implements Rag2Service {
                     .doOnCancel(() -> recordRag2Usage(question, false, recorded))
                     // 首个 token 之前连接被重置时自动重试一次
                     .retryWhen(reactor.util.retry.Retry.max(1).filter(e -> !textEmitted.get()));
-            Flux<StreamResponse> refsFlux = refs.isEmpty()
-                    ? Flux.empty() : Flux.just(new StreamResponse(refs));
-            return Flux.concat(refsFlux, textFlux)
-                    .onErrorResume(e -> {
-                        logger.warn("[RAG2] 流式答案生成失败: {}", AiErrorResolver.describeStreamFailure(e));
-                        recordRag2Usage(question, false, recorded);
-                        return Flux.just(new StreamResponse("生成回答时发生错误："
-                                + AiErrorResolver.describeStreamFailure(e)));
-                    });
+            Flux<StreamResponse> refsFlux = refs.isEmpty() ? Flux.empty() : Flux.just(new StreamResponse(refs));
+            return Flux.concat(refsFlux, textFlux).onErrorResume(e -> {
+                logger.warn("[RAG2] 流式答案生成失败: {}", AiErrorResolver.describeStreamFailure(e));
+                recordRag2Usage(question, false, recorded);
+                return Flux.just(new StreamResponse("生成回答时发生错误：" + AiErrorResolver.describeStreamFailure(e)));
+            });
         });
     }
 
@@ -273,7 +278,8 @@ public class Rag2ServiceImpl implements Rag2Service {
         if (filename != null && filename.toLowerCase().endsWith(".pdf")) {
             try {
                 parsed = new org.springframework.ai.reader.pdf.PagePdfDocumentReader(
-                        new org.springframework.core.io.InputStreamResource(file.getInputStream())).get();
+                                new org.springframework.core.io.InputStreamResource(file.getInputStream()))
+                        .get();
             } catch (RuntimeException e) {
                 if (PdfErrorUtil.isEncrypted(e)) {
                     throw new IllegalArgumentException("PDF 文件已加密，需要密码才能解析，暂无法入库");
@@ -282,7 +288,8 @@ public class Rag2ServiceImpl implements Rag2Service {
             }
         } else {
             parsed = new org.springframework.ai.reader.tika.TikaDocumentReader(
-                    new org.springframework.core.io.InputStreamResource(file.getInputStream())).get();
+                            new org.springframework.core.io.InputStreamResource(file.getInputStream()))
+                    .get();
         }
         if (parsed == null || parsed.isEmpty()) {
             throw new IllegalStateException("文档解析结果为空");
@@ -326,12 +333,18 @@ public class Rag2ServiceImpl implements Rag2Service {
             }
         }
         if (usageMeter != null && !toStore.isEmpty()) {
-            int chars = toStore.stream().mapToInt(d -> d.getText() == null ? 0 : d.getText().length()).sum();
+            int chars = toStore.stream()
+                    .mapToInt(d -> d.getText() == null ? 0 : d.getText().length())
+                    .sum();
             usageMeter.recordEmbedding("embedding", chars, true);
         }
-        logger.info("[RAG2] 父子切片入库 租户={} 切片数={}（子索引={}）",
-                tenant, total, toStore.stream().filter(d ->
-                        "child".equals(d.getMetadata().get(ParentChildSplitter.META_LEVEL))).count());
+        logger.info(
+                "[RAG2] 父子切片入库 租户={} 切片数={}（子索引={}）",
+                tenant,
+                total,
+                toStore.stream()
+                        .filter(d -> "child".equals(d.getMetadata().get(ParentChildSplitter.META_LEVEL)))
+                        .count());
         if (bm25Persistence != null) {
             bm25Persistence.save(tenant);
         }
@@ -356,13 +369,15 @@ public class Rag2ServiceImpl implements Rag2Service {
         } else {
             try {
                 var b = org.springframework.ai.vectorstore.SearchRequest.builder()
-                        .query("知识").topK(500).similarityThreshold(0.0);
+                        .query("知识")
+                        .topK(500)
+                        .similarityThreshold(0.0);
                 if (!tenant.isEmpty()) {
                     b.filterExpression("organId == '" + tenant + "'");
                 }
                 final var request = b.build();
-                var future = java.util.concurrent.CompletableFuture.supplyAsync(
-                        () -> vectorStore.similaritySearch(request));
+                var future =
+                        java.util.concurrent.CompletableFuture.supplyAsync(() -> vectorStore.similaritySearch(request));
                 try {
                     docs = future.get(reindexTimeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
                 } catch (java.util.concurrent.TimeoutException e) {
@@ -370,7 +385,8 @@ public class Rag2ServiceImpl implements Rag2Service {
                     logger.warn("[RAG2] BM25 索引重建超时（{}s），向量库可能离线，返回 0", reindexTimeoutSeconds);
                     return 0;
                 } catch (java.util.concurrent.ExecutionException e) {
-                    logger.warn("[RAG2] BM25 索引重建失败: {}",
+                    logger.warn(
+                            "[RAG2] BM25 索引重建失败: {}",
                             e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
                     return 0;
                 }
@@ -384,9 +400,7 @@ public class Rag2ServiceImpl implements Rag2Service {
         }
         bm25Index.clear(tenant);
         for (Document d : docs) {
-            String docTenant = tenant.isEmpty()
-                    ? String.valueOf(d.getMetadata().getOrDefault("organId", ""))
-                    : tenant;
+            String docTenant = tenant.isEmpty() ? String.valueOf(d.getMetadata().getOrDefault("organId", "")) : tenant;
             String level = String.valueOf(d.getMetadata().get(ParentChildSplitter.META_LEVEL));
             if ("parent".equals(level)) {
                 bm25Index.addParent(docTenant, docId(d), d);
@@ -416,10 +430,13 @@ public class Rag2ServiceImpl implements Rag2Service {
             Points.ScrollPoints.Builder builder = Points.ScrollPoints.newBuilder()
                     .setCollectionName(collection)
                     .setLimit(256)
-                    .setWithPayload(Points.WithPayloadSelector.newBuilder().setEnable(true).build());
+                    .setWithPayload(Points.WithPayloadSelector.newBuilder()
+                            .setEnable(true)
+                            .build());
             if (!tenant.isEmpty()) {
                 builder.setFilter(Common.Filter.newBuilder()
-                        .addMust(ConditionFactory.matchKeyword("organId", tenant)).build());
+                        .addMust(ConditionFactory.matchKeyword("organId", tenant))
+                        .build());
             }
             if (offset != null) {
                 builder.setOffset(offset);
@@ -463,8 +480,10 @@ public class Rag2ServiceImpl implements Rag2Service {
             case INTEGER_VALUE -> value.getIntegerValue();
             case DOUBLE_VALUE -> value.getDoubleValue();
             case BOOL_VALUE -> value.getBoolValue();
-            case LIST_VALUE -> value.getListValue().getValuesList().stream()
-                    .map(Rag2ServiceImpl::qdrantValue).toList();
+            case LIST_VALUE ->
+                value.getListValue().getValuesList().stream()
+                        .map(Rag2ServiceImpl::qdrantValue)
+                        .toList();
             case STRUCT_VALUE -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 value.getStructValue().getFieldsMap().forEach((k, v) -> m.put(k, qdrantValue(v)));
@@ -480,9 +499,11 @@ public class Rag2ServiceImpl implements Rag2Service {
         m.put("queryRewriteEnabled", queryRewriteEnabled);
         m.put("parentChildEnabled", parentChildEnabled);
         // 反映真实可用性：配置开启 + dashscope 供应商 + RerankModel bean 存在。
-        m.put("rerankEnabled", rerankEnabled && routerProperties.provider()
-                == ModelRouterProperties.Provider.DASHSCOPE
-                && rerankProvider.getIfAvailable() != null);
+        m.put(
+                "rerankEnabled",
+                rerankEnabled
+                        && routerProperties.provider() == ModelRouterProperties.Provider.DASHSCOPE
+                        && rerankProvider.getIfAvailable() != null);
         m.put("childSize", childSize);
         m.put("parentSize", parentSize);
         m.put("bm25Docs", bm25Index.totalSize());
@@ -538,21 +559,29 @@ public class Rag2ServiceImpl implements Rag2Service {
             String content = parentChildEnabled ? resolveParentText(tenant, d) : d.getText();
             String filename = String.valueOf(d.getMetadata().getOrDefault("filename", "未知文档"));
             Object page = d.getMetadata().get("page");
-            context.append("【").append(i + 1).append("】")
+            context.append("【")
+                    .append(i + 1)
+                    .append("】")
                     .append(filename)
                     .append(page == null ? "" : " 第" + page + "页")
-                    .append("：\n").append(content).append("\n\n");
+                    .append("：\n")
+                    .append(content)
+                    .append("\n\n");
         }
         return context.toString();
     }
 
-    private record RetrievalResult(List<String> queries, List<Map<String, Object>> traces,
-                                   List<HybridRetriever.Hit> hits,
-                                   long queryMs, long retrieveMs, long rerankMs) {
-    }
+    private record RetrievalResult(
+            List<String> queries,
+            List<Map<String, Object>> traces,
+            List<HybridRetriever.Hit> hits,
+            long queryMs,
+            long retrieveMs,
+            long rerankMs) {}
 
     private List<HybridRetriever.Hit> maybeRerank(String query, List<HybridRetriever.Hit> hits) {
-        if (!rerankEnabled || hits.size() <= 1
+        if (!rerankEnabled
+                || hits.size() <= 1
                 || routerProperties.provider() != ModelRouterProperties.Provider.DASHSCOPE) {
             return hits;
         }
@@ -586,8 +615,8 @@ public class Rag2ServiceImpl implements Rag2Service {
                 return hits;
             }
             long timeout = rerankTimeoutSeconds > 0 ? rerankTimeoutSeconds : 15;
-            CompletableFuture<RerankResponse> future = CompletableFuture.supplyAsync(
-                    () -> model.call(new RerankRequest(query, docs)));
+            CompletableFuture<RerankResponse> future =
+                    CompletableFuture.supplyAsync(() -> model.call(new RerankRequest(query, docs)));
             RerankResponse resp;
             try {
                 resp = future.get(timeout, TimeUnit.SECONDS);
@@ -619,7 +648,8 @@ public class Rag2ServiceImpl implements Rag2Service {
                 Thread.currentThread().interrupt();
             }
             Throwable cause = e.getCause() == null ? e : e.getCause();
-            logger.warn("[RAG2] Rerank 失败，使用 RRF 排序: {}",
+            logger.warn(
+                    "[RAG2] Rerank 失败，使用 RRF 排序: {}",
                     cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage());
             return hits;
         }
@@ -650,8 +680,8 @@ public class Rag2ServiceImpl implements Rag2Service {
     private String buildUserText(String context, String question, List<Map<String, String>> history) {
         StringBuilder sb = new StringBuilder();
         if (history != null && !history.isEmpty()) {
-            List<Map<String, String>> turns = history.size() > 10
-                    ? history.subList(history.size() - 10, history.size()) : history;
+            List<Map<String, String>> turns =
+                    history.size() > 10 ? history.subList(history.size() - 10, history.size()) : history;
             StringBuilder h = new StringBuilder();
             for (Map<String, String> turn : turns) {
                 if (turn == null) {

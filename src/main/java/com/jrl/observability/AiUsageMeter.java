@@ -4,12 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.AiCallException;
 import com.jrl.store.PersistentState;
 import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -17,6 +11,11 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * 应用侧调用统计与预算提醒。
@@ -30,7 +29,12 @@ public class AiUsageMeter {
 
     private static final Logger logger = LoggerFactory.getLogger(AiUsageMeter.class);
 
-    public enum CallType { VISION, CHAT, EMBEDDING, RERANK }
+    public enum CallType {
+        VISION,
+        CHAT,
+        EMBEDDING,
+        RERANK
+    }
 
     /** 今日快照，供前端展示与 API 返回。 */
     public static class UsageSnapshot {
@@ -48,9 +52,18 @@ public class AiUsageMeter {
         public final String source = "application-side-estimate";
         public final String note = "应用侧估算：无法读取百炼账户真实余额，token 为启发式估算值";
 
-        public UsageSnapshot(String date, int totalRequests, long estimatedTokens, int failures,
-                             Map<String, Integer> byType, int budgetRequests, int budgetTokens,
-                             int usagePercent, boolean warning, boolean exceeded, boolean enforceBudget) {
+        public UsageSnapshot(
+                String date,
+                int totalRequests,
+                long estimatedTokens,
+                int failures,
+                Map<String, Integer> byType,
+                int budgetRequests,
+                int budgetTokens,
+                int usagePercent,
+                boolean warning,
+                boolean exceeded,
+                boolean enforceBudget) {
             this.date = date;
             this.totalRequests = totalRequests;
             this.estimatedTokens = estimatedTokens;
@@ -152,13 +165,12 @@ public class AiUsageMeter {
         int requests = today.totalRequests.get();
         int warnAt = Math.round(dailyRequests * warnPercent / 100.0f);
         if (before < warnAt && requests >= warnAt) {
-            logger.warn("[额度提醒] 今日调用已达预算 {}% ({}/{}), 模型={}, 类型={}。"
-                            + "注意：这是应用侧估算，非百炼账户真实余额。",
+            logger.warn(
+                    "[额度提醒] 今日调用已达预算 {}% ({}/{}), 模型={}, 类型={}。" + "注意：这是应用侧估算，非百炼账户真实余额。",
                     warnPercent, requests, dailyRequests, model, type);
         }
         if (requests == dailyRequests + 1) {
-            logger.warn("[额度提醒] 今日调用已超出预算 {}，按配置继续放行（enforce={}）。",
-                    dailyRequests, enforceBudget);
+            logger.warn("[额度提醒] 今日调用已超出预算 {}，按配置继续放行（enforce={}）。", dailyRequests, enforceBudget);
         }
         persistToday();
         purgeOld();
@@ -218,8 +230,7 @@ public class AiUsageMeter {
                 percentOf(requests, dailyRequests),
                 requests >= Math.round(dailyRequests * warnPercent / 100.0f),
                 requests > dailyRequests,
-                enforceBudget
-        );
+                enforceBudget);
     }
 
     /** 重置当日统计（供运维/测试使用）。 */

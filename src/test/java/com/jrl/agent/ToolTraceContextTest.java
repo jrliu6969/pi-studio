@@ -1,12 +1,11 @@
 package com.jrl.agent;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** ToolTraceContext 纯单元测试：轨迹采集、隔离与截断。 */
 class ToolTraceContextTest {

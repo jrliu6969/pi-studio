@@ -1,12 +1,11 @@
 package com.jrl.common;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /** 识别领域与细化分支目录测试：完整性、别名解析、提示词约束。 */
 class RecognitionCatalogTest {
@@ -18,7 +17,9 @@ class RecognitionCatalogTest {
         assertTrue(RecognitionCatalog.findDomain("flower").isPresent());
         assertTrue(RecognitionCatalog.findDomain("animal").isPresent());
         assertTrue(RecognitionCatalog.findDomain("object").isPresent());
-        int total = RecognitionCatalog.DOMAINS.stream().mapToInt(d -> d.branches().size()).sum();
+        int total = RecognitionCatalog.DOMAINS.stream()
+                .mapToInt(d -> d.branches().size())
+                .sum();
         assertTrue(total >= 30, "细化分支应不少于 30 个，实际=" + total);
     }
 
@@ -35,10 +36,17 @@ class RecognitionCatalogTest {
     @Test
     @DisplayName("分支支持 key、中文标签与空值默认分支")
     void branchResolution() {
-        RecognitionCatalog.Domain animal = RecognitionCatalog.findDomain("animal").orElseThrow();
-        assertEquals("cat_breed", RecognitionCatalog.findBranch(animal, "cat_breed").orElseThrow().key());
-        assertEquals("cat_breed", RecognitionCatalog.findBranch(animal, "猫咪品种识别").orElseThrow().key());
-        assertEquals(animal.branches().get(0).key(), RecognitionCatalog.findBranch(animal, null).orElseThrow().key());
+        RecognitionCatalog.Domain animal =
+                RecognitionCatalog.findDomain("animal").orElseThrow();
+        assertEquals(
+                "cat_breed",
+                RecognitionCatalog.findBranch(animal, "cat_breed").orElseThrow().key());
+        assertEquals(
+                "cat_breed",
+                RecognitionCatalog.findBranch(animal, "猫咪品种识别").orElseThrow().key());
+        assertEquals(
+                animal.branches().get(0).key(),
+                RecognitionCatalog.findBranch(animal, null).orElseThrow().key());
         assertTrue(RecognitionCatalog.findBranch(animal, "not_exists").isEmpty());
     }
 
@@ -63,7 +71,8 @@ class RecognitionCatalogTest {
         var view = RecognitionCatalog.catalogView();
         assertEquals(3, view.size());
         @SuppressWarnings("unchecked")
-        var branches = (java.util.List<java.util.Map<String, Object>>) view.get(0).get("branches");
+        var branches =
+                (java.util.List<java.util.Map<String, Object>>) view.get(0).get("branches");
         assertFalse(branches.isEmpty());
         assertTrue(branches.get(0).containsKey("key"));
         assertTrue(branches.get(0).containsKey("label"));

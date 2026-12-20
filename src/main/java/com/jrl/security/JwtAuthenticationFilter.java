@@ -5,6 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -13,15 +15,12 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-import java.util.List;
-
 /**
  * 从 Authorization: Bearer &lt;token&gt; 解析登录态并写入 SecurityContext。
  *
  * <p>两条路径的行为故意不同：
  * <ul>
- *   <li>默认放行模式（enabled=false）：Token 有效则识别出当前用户供前端展示；无效则静默忽略，
+ *   <li>显式关闭鉴权（enabled=false）：Token 有效则识别出当前用户供前端展示；无效则静默忽略，
  *       绝不阻断任何业务接口；</li>
  *   <li>强制鉴权模式（enabled=true）：无效 Token 直接返回 401，让前端及时刷新登录态。</li>
  * </ul>
@@ -38,24 +37,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final SecurityProperties properties;
     private final ObjectMapper objectMapper;
 
-    public JwtAuthenticationFilter(JwtTokenService jwtTokenService,
-                                   SecurityProperties properties,
-                                   ObjectMapper objectMapper) {
+    public JwtAuthenticationFilter(
+            JwtTokenService jwtTokenService, SecurityProperties properties, ObjectMapper objectMapper) {
         this.jwtTokenService = jwtTokenService;
         this.properties = properties;
         this.objectMapper = objectMapper;
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
         String token = resolveToken(request);
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 JwtTokenService.JwtClaims claims = jwtTokenService.verify(token);
-                List<SimpleGrantedAuthority> authorities = claims.roles().stream()
-                        .map(SimpleGrantedAuthority::new)
-                        .toList();
+                List<SimpleGrantedAuthority> authorities =
+                        claims.roles().stream().map(SimpleGrantedAuthority::new).toList();
                 User principal = new User(claims.subject(), "", authorities);
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(principal, token, authorities);

@@ -1,14 +1,13 @@
 package com.jrl.conversation;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConversationStoreTest {
 
@@ -53,7 +52,8 @@ class ConversationStoreTest {
     @Test
     @DisplayName("向不存在的会话追加消息返回参数错误")
     void appendMissing() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> store.appendMessage("nope", new ChatMessage("m", "user", "hi", "basic", List.of(), null, 1L)));
     }
 }

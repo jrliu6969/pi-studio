@@ -8,8 +8,7 @@ import java.util.HexFormat;
 /** 稳定、低碰撞的字符串哈希，替代易碰撞的 String.hashCode()。 */
 public final class HashUtil {
 
-    private HashUtil() {
-    }
+    private HashUtil() {}
 
     public static String sha256(String text) {
         try {

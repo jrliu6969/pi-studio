@@ -2,15 +2,14 @@ package com.jrl.conversation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.KeyValueStore;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * 会话存储：落在 KeyValueStore（MySQL）。
@@ -74,11 +73,15 @@ public class ConversationStore {
         c.getMessages().add(message);
         if (c.getMessages().size() > MAX_MESSAGES) {
             c.setMessages(new ArrayList<>(c.getMessages()
-                    .subList(c.getMessages().size() - MAX_MESSAGES, c.getMessages().size())));
+                    .subList(
+                            c.getMessages().size() - MAX_MESSAGES,
+                            c.getMessages().size())));
         }
         if ((c.getTitle() == null || c.getTitle().isBlank() || DEFAULT_TITLE.equals(c.getTitle()))
                 && "user".equals(message.getRole())) {
-            String t = message.getContent() == null ? "" : message.getContent().trim().replaceAll("\\s+", " ");
+            String t = message.getContent() == null
+                    ? ""
+                    : message.getContent().trim().replaceAll("\\s+", " ");
             if (!t.isBlank()) {
                 c.setTitle(t.length() > 24 ? t.substring(0, 24) + "…" : t);
             }

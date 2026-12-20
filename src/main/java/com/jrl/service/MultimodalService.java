@@ -2,10 +2,9 @@ package com.jrl.service;
 
 import com.jrl.common.FlowerRagResponse;
 import com.jrl.common.MultimodalResponse;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 /** 多模态编排服务：识花联动、通用图片问答、多图诊断。 */
 public interface MultimodalService {

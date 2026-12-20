@@ -25,9 +25,7 @@ public class StorageHealthIndicator implements HealthIndicator {
         return Health.up()
                 .withDetail("backend", backend)
                 .withDetail("durable", durable)
-                .withDetail("message", durable
-                        ? "MySQL 持久化存储已启用"
-                        : "当前为本地内存存储（未配置或无法连接 MySQL），重启后会话/账号/反馈等数据会丢失")
+                .withDetail("message", durable ? "MySQL 持久化存储已启用" : "当前为本地内存存储（未配置或无法连接 MySQL），重启后会话/账号/反馈等数据会丢失")
                 .build();
     }
 }

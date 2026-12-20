@@ -1,22 +1,21 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.FlowApplication;
 import com.jrl.cache.ImageCache;
 import com.jrl.service.FlowerService;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.mock.web.MockMultipartFile;
-
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * 真实模型集成测试（默认由 surefire 排除，需 -Dgroups=integration 显式启用）。
@@ -68,8 +67,13 @@ public class FlowerServiceTest {
         } else {
             // 无 Key：必须返回人话错误且失败不入缓存
             assertFalse(imageCache.size() > 0, "失败结果不应入缓存");
-            assertTrue(first.contains("401") || first.contains("Key") || first.contains("权限")
-                    || first.contains("配置") || first.contains("暂时"), "应返回清晰的错误说明");
+            assertTrue(
+                    first.contains("401")
+                            || first.contains("Key")
+                            || first.contains("权限")
+                            || first.contains("配置")
+                            || first.contains("暂时"),
+                    "应返回清晰的错误说明");
         }
     }
 

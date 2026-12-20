@@ -489,7 +489,7 @@ td b{color:var(--text);font-weight:500}
         </div>
       </section>
       <section class="view" id="view-auth">
-        <div class="section-head"><h2>登录鉴权 <span class="gradient-text">Spring Security</span></h2><p>默认所有接口放行、零侵入升级；显式开启后白名单外接口要求 Bearer Token。登录态与 Token 在此可视化验证。</p></div>
+        <div class="section-head"><h2>登录鉴权 <span class="gradient-text">Spring Security</span></h2><p>默认不开启鉴权（本机开箱即用）；设置 SECURITY_ENABLED=true 后白名单外接口要求 Bearer Token。登录态与 Token 在此可视化验证。</p></div>
         <div class="grid g2" style="margin-bottom:18px">
           <div class="card">
             <h3>当前鉴权模式</h3><div class="desc">实时读取 /api/auth/status，刷新即可看到服务端配置是否生效。</div>
@@ -501,10 +501,10 @@ td b{color:var(--text);font-weight:500}
             <div class="btn-row" style="margin-top:14px"><button class="btn ghost sm" id="authStatusBtn">刷新状态</button></div>
           </div>
           <div class="card">
-            <h3>登录 / 退出</h3><div class="desc">默认账号 admin / admin123；用 SECURITY_USER、SECURITY_PASSWORD 环境变量覆盖。</div>
+            <h3>登录 / 退出</h3><div class="desc">账号 admin；开启鉴权后初始密码为首次启动日志中打印的随机密码，或用 SECURITY_PASSWORD 指定。</div>
             <div class="field-group" style="margin-top:14px">
               <label class="field">用户名</label><input class="txt" id="authUser" value="admin" autocomplete="username">
-              <label class="field" style="margin-top:10px">密码</label><input class="txt" id="authPass" type="password" value="admin123" autocomplete="current-password">
+              <label class="field" style="margin-top:10px">密码</label><input class="txt" id="authPass" type="password" placeholder="请输入管理员密码" autocomplete="current-password">
             </div>
             <div class="btn-row" style="margin-top:14px">
               <button class="btn" id="authLoginBtn">登录并签发 Token</button>
@@ -529,7 +529,7 @@ td b{color:var(--text);font-weight:500}
             <span class="ep"><span class="method">POST</span> /api/auth/logout</span>
             <span class="ep"><span class="method">GET</span> /api/auth/status</span>
           </div>
-          <div class="desc" style="margin-top:12px">开启方式：设置环境变量 <b>SECURITY_ENABLED=true</b> 后重启服务。白名单包含 /api/auth/login、/api/auth/status、/actuator/health 与静态页面；也可用 SECURITY_USER / SECURITY_PASSWORD / SECURITY_JWT_SECRET / SECURITY_TOKEN_HOURS 覆盖账号与令牌参数。</div>
+          <div class="desc" style="margin-top:12px">默认 <b>SECURITY_ENABLED=false</b>（本机开箱即用）；对外部署请设为 true，或用 SPRING_PROFILES_ACTIVE=prod 自动开启鉴权与严格模式。开启后若留空 SECURITY_PASSWORD，首次启动日志会随机生成并打印一次初始管理员密码。白名单包含 /api/auth/login、/api/auth/status、健康检查与静态页面；其余可用 SECURITY_USER / SECURITY_JWT_SECRET / SECURITY_TOKEN_HOURS 覆盖。</div>
         </div>
       </section>
 
@@ -849,7 +849,7 @@ function busy(btn,flag,text){btn.disabled=flag;if(text)btn.textContent=flag?'处
 function navigate(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));
-  const titles={overview:['总览','一屏掌握所有 AI 能力'],flower:['拍照识花','视觉识别与缓存治理'],recognition:['拍照识别','花卉植物 · 动物 · 物品 多领域细化分支'],path:['路径识花','服务端本地图片识别'],rag:['知识库问答','三种模式，答案与引用分离'],agent:['AI Agent','模型自主调用工具，全过程可解释'],multimodal:['多模态','识花联动知识库 · 图片问答 · 病害诊断 · OCR'],docs:['文档管理','知识入库与机构隔离'],auth:['登录鉴权','Spring Security · 默认放行与强制鉴权'],system:['系统状态','健康检查与接口清单'],engineering:['工程化','链路追踪、额度预算与运行指标'],product:['用量洞察','用量图表、会话记忆与百科卡片'],quality:['反馈与评测','用户反馈统计与评测集准确度指标']};
+  const titles={overview:['总览','一屏掌握所有 AI 能力'],flower:['拍照识花','视觉识别与缓存治理'],recognition:['拍照识别','花卉植物 · 动物 · 物品 多领域细化分支'],path:['路径识花','服务端本地图片识别'],rag:['知识库问答','三种模式，答案与引用分离'],agent:['AI Agent','模型自主调用工具，全过程可解释'],multimodal:['多模态','识花联动知识库 · 图片问答 · 病害诊断 · OCR'],docs:['文档管理','知识入库与机构隔离'],auth:['登录鉴权','Spring Security · 默认关闭与显式开启'],system:['系统状态','健康检查与接口清单'],engineering:['工程化','链路追踪、额度预算与运行指标'],product:['用量洞察','用量图表、会话记忆与百科卡片'],quality:['反馈与评测','用户反馈统计与评测集准确度指标']};
   const t=titles[view]||titles.overview;$('pageTitle').textContent=t[0];$('pageSub').textContent=t[1];
   history.replaceState(null,'','#'+view);
 }
@@ -1392,12 +1392,12 @@ function authToken(){return localStorage.getItem(TOKEN_KEY)||''}
 function renderAuthStatus(s){
   const enforced=!!s.enabled;
   const badge=$('authModeBadge');
-  badge.textContent=enforced?'强制鉴权 ENFORCED':'默认放行 PERMISSIVE';
+  badge.textContent=enforced?'强制鉴权 ENFORCED':'显式关闭 PERMISSIVE';
   badge.className='mode-badge '+(enforced?'enforced':'permissive');
-  $('authModeHint').textContent=enforced?'白名单外接口需 Bearer Token':'所有接口均放行，登录仅用于展示当前用户';
+  $('authModeHint').textContent=enforced?'白名单外接口需 Bearer Token':'鉴权已关闭，所有接口放行（仅本机调试）';
   $('authUsername').textContent=s.authenticated?(s.username||'已登录'):'未登录';
   $('authDot').className='dot '+(s.authenticated?'ok':'');
-  $('authLabel').textContent=s.authenticated?('已登录 · '+s.username):(enforced?'需要登录':'默认放行');
+  $('authLabel').textContent=s.authenticated?('已登录 · '+s.username):(enforced?'需要登录':'鉴权已关闭');
   const token=authToken();
   $('authToken').textContent=token?(token.length>100?token.slice(0,100)+'…（共 '+token.length+' 字符）':token):'尚未登录';
 }

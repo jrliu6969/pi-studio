@@ -26,8 +26,9 @@ public class ModelRouterHealthIndicator implements HealthIndicator {
                 .withDetail("chatModel", properties.getChatModel())
                 .withDetail("visionModel", properties.getVisionModel())
                 .withDetail("embeddingModel", properties.getEmbeddingModel())
-                .withDetail("rerankEnabled", properties.isRerankEnabled()
-                        && provider == ModelRouterProperties.Provider.DASHSCOPE)
+                .withDetail(
+                        "rerankEnabled",
+                        properties.isRerankEnabled() && provider == ModelRouterProperties.Provider.DASHSCOPE)
                 .withDetail("switchHint", "改 app.ai-provider 或 -DAI_PROVIDER=openai|ollama 切换供应商，重启生效")
                 .build();
     }

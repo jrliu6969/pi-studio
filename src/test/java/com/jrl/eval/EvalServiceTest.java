@@ -1,28 +1,30 @@
 package com.jrl.eval;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.common.Rag2Response;
 import com.jrl.rag2.Rag2QualityMetrics;
 import com.jrl.service.AdvancedRagService;
 import com.jrl.service.Rag2Service;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 class EvalServiceTest {
 
-    @Mock private Rag2Service rag2Service;
-    @Mock private AdvancedRagService advancedRagService;
+    @Mock
+    private Rag2Service rag2Service;
+
+    @Mock
+    private AdvancedRagService advancedRagService;
 
     private InMemoryKeyValueStore store;
     private EvalService service;
@@ -31,8 +33,7 @@ class EvalServiceTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         store = new InMemoryKeyValueStore();
-        service = new EvalService(rag2Service, advancedRagService,
-                new Rag2QualityMetrics(), store, new ObjectMapper());
+        service = new EvalService(rag2Service, advancedRagService, new Rag2QualityMetrics(), store, new ObjectMapper());
     }
 
     private Rag2Response okResponse(String answer, String refContent) {
@@ -53,9 +54,7 @@ class EvalServiceTest {
         EvalRequest req = new EvalRequest();
         req.setOrganId("o1");
         req.setLimit(5);
-        req.setCases(List.of(
-                new EvalCase("c1", "月季怎么养", "月季"),
-                new EvalCase("c2", "北极熊生活在哪里", "北极")));
+        req.setCases(List.of(new EvalCase("c1", "月季怎么养", "月季"), new EvalCase("c2", "北极熊生活在哪里", "北极")));
 
         EvalReport report = service.run(req);
 
@@ -74,8 +73,7 @@ class EvalServiceTest {
     @Test
     @DisplayName("单题异常不影响整体评测，结果记录 error 且失败不计入成功数")
     void failureRecorded() {
-        when(rag2Service.ask(eq("会失败"), any(), anyList(), anyList()))
-                .thenThrow(new RuntimeException("模型超时"));
+        when(rag2Service.ask(eq("会失败"), any(), anyList(), anyList())).thenThrow(new RuntimeException("模型超时"));
         EvalRequest req = new EvalRequest();
         req.setCases(List.of(new EvalCase("c1", "会失败", null)));
 
@@ -89,8 +87,7 @@ class EvalServiceTest {
     @Test
     @DisplayName("不传题目时使用内置评测集，limit 控制题量")
     void defaultDatasetWithLimit() {
-        when(rag2Service.ask(anyString(), any(), anyList(), anyList()))
-                .thenReturn(okResponse("通用回答", "通用资料"));
+        when(rag2Service.ask(anyString(), any(), anyList(), anyList())).thenReturn(okResponse("通用回答", "通用资料"));
         EvalRequest req = new EvalRequest();
         req.setOrganId("o1");
         req.setLimit(2);

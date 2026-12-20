@@ -1,11 +1,10 @@
 package com.jrl.rag2;
 
 import com.jrl.util.HashUtil;
-import org.springframework.ai.document.Document;
-import org.springframework.stereotype.Component;
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.ai.document.Document;
+import org.springframework.stereotype.Component;
 
 /**
  * 纯 Java BM25 倒排索引（零外部依赖，离线环境可用）。
@@ -47,7 +46,8 @@ public class Bm25Index {
         String t = normalize(tenant);
         Map<String, Integer> tf = tokenize(text);
         postings.computeIfAbsent(t, k -> new ConcurrentHashMap<>()).put(docId, tf);
-        docLengths.computeIfAbsent(t, k -> new ConcurrentHashMap<>())
+        docLengths
+                .computeIfAbsent(t, k -> new ConcurrentHashMap<>())
                 .put(docId, tf.values().stream().mapToInt(Integer::intValue).sum());
         if (doc != null) {
             documents.computeIfAbsent(t, k -> new ConcurrentHashMap<>()).put(docId, doc);
@@ -59,7 +59,8 @@ public class Bm25Index {
         if (doc == null) {
             return;
         }
-        parents.computeIfAbsent(normalize(tenant), k -> new ConcurrentHashMap<>()).put(docId, doc);
+        parents.computeIfAbsent(normalize(tenant), k -> new ConcurrentHashMap<>())
+                .put(docId, doc);
     }
 
     /** 取回父切片。 */
@@ -134,8 +135,8 @@ public class Bm25Index {
             return true;
         }
         Object cat = doc.getMetadata().get("category");
-        String docCat = cat == null || String.valueOf(cat).isBlank()
-                ? com.jrl.util.CategoryUtil.DEFAULT : String.valueOf(cat);
+        String docCat =
+                cat == null || String.valueOf(cat).isBlank() ? com.jrl.util.CategoryUtil.DEFAULT : String.valueOf(cat);
         return category.equals(docCat);
     }
 
@@ -212,7 +213,8 @@ public class Bm25Index {
             return List.of();
         }
         Map<String, Double> scores = new HashMap<>();
-        double avgdl = lengths.values().stream().mapToInt(Integer::intValue).average().orElse(1.0);
+        double avgdl =
+                lengths.values().stream().mapToInt(Integer::intValue).average().orElse(1.0);
         int n = tenantPostings.size();
 
         for (String term : queryTf.keySet()) {
@@ -251,6 +253,5 @@ public class Bm25Index {
     }
 
     /** BM25 检索结果条目。 */
-    public record ScoredDoc(String docId, double score) {
-    }
+    public record ScoredDoc(String docId, double score) {}
 }

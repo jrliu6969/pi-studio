@@ -2,6 +2,8 @@ package com.jrl.config;
 
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.grpc.Collections;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -10,9 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Qdrant 容错初始化器。
@@ -40,6 +39,7 @@ public class QdrantInitializer implements ApplicationRunner {
     private final QdrantClient qdrantClient;
     private final QdrantVectorStoreProperties properties;
     private final EmbeddingModel embeddingModel;
+    private final QdrantConnectivity connectivity;
 
     /**
      * 向量维度兜底值：dimensions() 探测失败时（如 Key 无效/未配置）用它建集合。
@@ -48,16 +48,30 @@ public class QdrantInitializer implements ApplicationRunner {
     @Value("${app.embedding-dimensions:1024}")
     private int fallbackDimensions;
 
-    public QdrantInitializer(QdrantClient qdrantClient,
-                             QdrantVectorStoreProperties properties,
-                             @org.springframework.beans.factory.annotation.Qualifier("routingEmbeddingModel") EmbeddingModel embeddingModel) {
+    public QdrantInitializer(
+            QdrantClient qdrantClient,
+            QdrantVectorStoreProperties properties,
+            @org.springframework.beans.factory.annotation.Qualifier("routingEmbeddingModel")
+                    EmbeddingModel embeddingModel,
+            QdrantConnectivity connectivity) {
         this.qdrantClient = qdrantClient;
         this.properties = properties;
         this.embeddingModel = embeddingModel;
+        this.connectivity = connectivity;
     }
 
     @Override
     public void run(ApplicationArguments args) {
+        String endpoint = connectivity.endpoint();
+        // 先做 TCP 预探测：离线时只留一行中文 WARN，不调用 gRPC 客户端打出 ERROR 堆栈
+        if (!connectivity.isReachable()) {
+            log.warn(
+                    "[Qdrant] 未连接 {}：知识库上传/查资料不可用，“直接回答”不受影响。"
+                            + "需要知识库时请先启动 Qdrant：docker run -d --name qdrant -p 6333:6333 -p 6334:6334 "
+                            + "qdrant/qdrant:v1.18.3（或检查 QDRANT_HOST / QDRANT_PORT），然后重启应用。",
+                    endpoint);
+            return;
+        }
         Thread worker = new Thread(this::ensureCollection, "qdrant-init");
         worker.setDaemon(true);
         worker.start();
@@ -88,14 +102,17 @@ public class QdrantInitializer implements ApplicationRunner {
                     .setSize(dimensions)
                     .build();
 
-            qdrantClient.createCollectionAsync(collection, vectorParams, PROBE_TIMEOUT)
+            qdrantClient
+                    .createCollectionAsync(collection, vectorParams, PROBE_TIMEOUT)
                     .get(AWAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             log.info("[Qdrant] 集合 {} 创建成功，维度 {}（{}）", collection, dimensions, endpoint);
         } catch (Exception e) {
-            log.warn("[Qdrant] 连接或初始化失败（{}），向量检索与知识库问答将不可用；"
+            log.warn(
+                    "[Qdrant] 连接或初始化失败（{}），向量检索与知识库问答将不可用；"
                             + "应用继续启动，识花等非向量功能不受影响。请检查 Qdrant 服务或调整 QDRANT_HOST / QDRANT_PORT。"
                             + " 原因：{}",
-                    endpoint, rootMessage(e));
+                    endpoint,
+                    rootMessage(e));
         }
     }
 

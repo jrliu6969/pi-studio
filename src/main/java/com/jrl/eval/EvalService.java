@@ -9,17 +9,15 @@ import com.jrl.service.AdvancedRagService;
 import com.jrl.service.Rag2Service;
 import com.jrl.store.KeyValueStore;
 import com.jrl.util.CategoryUtil;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
-
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * 轻量质量评测：用内置或自定义题目跑真实检索+问答链路，输出
@@ -42,8 +40,12 @@ public class EvalService {
 
     private volatile EvalReport latest;
 
-    public EvalService(Rag2Service rag2Service, AdvancedRagService advancedRagService,
-                       Rag2QualityMetrics metrics, KeyValueStore store, ObjectMapper mapper) {
+    public EvalService(
+            Rag2Service rag2Service,
+            AdvancedRagService advancedRagService,
+            Rag2QualityMetrics metrics,
+            KeyValueStore store,
+            ObjectMapper mapper) {
         this.rag2Service = rag2Service;
         this.advancedRagService = advancedRagService;
         this.metrics = metrics;
@@ -55,8 +57,8 @@ public class EvalService {
         EvalRequest req = request == null ? new EvalRequest() : request;
         String mode = "advanced".equalsIgnoreCase(req.getMode()) ? "advanced" : "rag2";
         List<String> categories = CategoryUtil.normalizeList(req.getCategories());
-        List<EvalCase> allCases = (req.getCases() != null && !req.getCases().isEmpty())
-                ? req.getCases() : loadDefaultCases();
+        List<EvalCase> allCases =
+                (req.getCases() != null && !req.getCases().isEmpty()) ? req.getCases() : loadDefaultCases();
         int limit = req.getLimit() == null || req.getLimit() <= 0 ? 3 : Math.min(req.getLimit(), MAX_CASES);
         List<EvalCase> cases = new ArrayList<>();
         for (EvalCase c : allCases) {
@@ -87,8 +89,8 @@ public class EvalService {
                 String answer;
                 List<Map<String, Object>> refs;
                 if ("advanced".equals(mode)) {
-                    AnswerResponse resp = advancedRagService.askWithOrgan(c.getQuestion(), req.getOrganId(),
-                            List.of(), categories);
+                    AnswerResponse resp =
+                            advancedRagService.askWithOrgan(c.getQuestion(), req.getOrganId(), List.of(), categories);
                     answer = resp.getAnswer();
                     refs = resp.getReferences() == null ? List.of() : resp.getReferences();
                 } else {
@@ -153,8 +155,13 @@ public class EvalService {
         report.setCases(results);
         this.latest = report;
         persist(report);
-        logger.info("[评测] 完成 模式={} 总数={} 成功={} 命中率={} 平均耗时={}ms",
-                mode, report.getTotal(), succeeded, report.getRetrievalHitRate(), report.getAvgLatencyMs());
+        logger.info(
+                "[评测] 完成 模式={} 总数={} 成功={} 命中率={} 平均耗时={}ms",
+                mode,
+                report.getTotal(),
+                succeeded,
+                report.getRetrievalHitRate(),
+                report.getAvgLatencyMs());
         return report;
     }
 
@@ -162,15 +169,17 @@ public class EvalService {
         if (latest != null) {
             return latest;
         }
-        return store.get(NS_REPORT, KEY_LATEST).map(raw -> {
-            try {
-                EvalReport r = mapper.readValue(raw, EvalReport.class);
-                latest = r;
-                return r;
-            } catch (Exception e) {
-                return null;
-            }
-        }).orElse(null);
+        return store.get(NS_REPORT, KEY_LATEST)
+                .map(raw -> {
+                    try {
+                        EvalReport r = mapper.readValue(raw, EvalReport.class);
+                        latest = r;
+                        return r;
+                    } catch (Exception e) {
+                        return null;
+                    }
+                })
+                .orElse(null);
     }
 
     private void persist(EvalReport report) {
@@ -189,7 +198,9 @@ public class EvalService {
             List<EvalCase> out = new ArrayList<>();
             if (arr.isArray()) {
                 for (JsonNode n : arr) {
-                    out.add(new EvalCase(n.path("id").asText(""), n.path("question").asText(""),
+                    out.add(new EvalCase(
+                            n.path("id").asText(""),
+                            n.path("question").asText(""),
                             n.path("expectKeyword").asText(null)));
                 }
             }

@@ -1,8 +1,14 @@
 package com.jrl.controller;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.jrl.common.RecognitionResponse;
 import com.jrl.common.Result;
 import com.jrl.service.RecognitionService;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,21 +17,16 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /** RecognitionController 单元测试：分支路径与查询参数透传、目录返回。 */
 class RecognitionControllerTest {
 
-    @Mock private RecognitionService recognitionService;
+    @Mock
+    private RecognitionService recognitionService;
+
     private RecognitionController controller;
 
     private static MultipartFile img() {
-        return new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[]{1, 2});
+        return new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[] {1, 2});
     }
 
     @BeforeEach

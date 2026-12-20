@@ -5,12 +5,11 @@ import com.jrl.deepthink.CodeExecutionService;
 import com.jrl.deepthink.ShellCommandService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 任务流工作台的状态端点：只读暴露 Python / Shell 工具是否已启用，供前端提示用户。
@@ -24,8 +23,7 @@ public class TaskController {
     private final CodeExecutionService codeExecutionService;
     private final ShellCommandService shellCommandService;
 
-    public TaskController(CodeExecutionService codeExecutionService,
-                          ShellCommandService shellCommandService) {
+    public TaskController(CodeExecutionService codeExecutionService, ShellCommandService shellCommandService) {
         this.codeExecutionService = codeExecutionService;
         this.shellCommandService = shellCommandService;
     }

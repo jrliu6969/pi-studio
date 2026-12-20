@@ -1,9 +1,14 @@
 package com.jrl.service.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.cache.ImageCache;
 import com.jrl.common.RecognitionResponse;
 import com.jrl.service.VisionService;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,16 +18,12 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /** 通用拍照识别服务测试：分支解析、JSON 解析、缓存与错误校验。 */
 class RecognitionServiceImplTest {
 
-    @Mock private VisionService visionService;
+    @Mock
+    private VisionService visionService;
+
     private ImageCache imageCache;
     private RecognitionServiceImpl service;
 
@@ -30,7 +31,7 @@ class RecognitionServiceImplTest {
             "```json\n{\"name\":\"英国短毛猫\",\"confidence\":0.92,\"summary\":\"蓝猫\",\"breed\":\"英短\"}\n```";
 
     private static MultipartFile image(String name) {
-        return new MockMultipartFile("file", name, "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, 1, 2});
+        return new MockMultipartFile("file", name, "image/jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8, 1, 2});
     }
 
     @BeforeEach
@@ -93,18 +94,16 @@ class RecognitionServiceImplTest {
     @Test
     @DisplayName("非法领域/分支/文件类型返回参数错误")
     void validation() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.recognize("unknown", "x", image("a.jpg"), null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(IllegalArgumentException.class, () -> service.recognize("unknown", "x", image("a.jpg"), null));
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> service.recognize("animal", "no_such_branch", image("a.jpg"), null));
 
         MultipartFile text = new MockMultipartFile("file", "a.txt", "text/plain", "x".getBytes());
-        assertThrows(IllegalArgumentException.class,
-                () -> service.recognize("object", "daily", text, null));
+        assertThrows(IllegalArgumentException.class, () -> service.recognize("object", "daily", text, null));
 
         MultipartFile empty = new MockMultipartFile("file", "e.jpg", "image/jpeg", new byte[0]);
-        assertThrows(IllegalArgumentException.class,
-                () -> service.recognize("object", "daily", empty, null));
+        assertThrows(IllegalArgumentException.class, () -> service.recognize("object", "daily", empty, null));
     }
 
     @Test
@@ -113,7 +112,8 @@ class RecognitionServiceImplTest {
         assertEquals(3, service.catalog().size());
         assertTrue(service.catalog().stream().anyMatch(d -> "animal".equals(d.get("key"))));
         @SuppressWarnings("unchecked")
-        var branches = (java.util.List<Map<String, Object>>) service.catalog().get(0).get("branches");
+        var branches =
+                (java.util.List<Map<String, Object>>) service.catalog().get(0).get("branches");
         assertTrue(branches.size() >= 5);
     }
 }

@@ -2,11 +2,10 @@ package com.jrl.controller;
 
 import com.jrl.cache.AnswerCache;
 import com.jrl.common.Result;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
 /** 缓存观测端点：答案缓存命中率与识花图片缓存容量。 */
 @RestController

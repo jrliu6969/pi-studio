@@ -8,15 +8,14 @@ import com.jrl.eval.EvalRequest;
 import com.jrl.eval.EvalService;
 import com.jrl.feedback.FeedbackRecord;
 import com.jrl.feedback.FeedbackService;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** 质量评测：用内置或自定义题目跑真实问答链路，查看命中率/相关性/忠实度/耗时。 */
 @RestController
@@ -47,7 +46,9 @@ public class EvalController {
     public Result<List<EvalCase>> candidates(@RequestParam(defaultValue = "20") int limit) {
         List<EvalCase> out = new ArrayList<>();
         for (FeedbackRecord f : feedbackService.list(limit)) {
-            if ("down".equals(f.getRating()) && f.getQuestion() != null && !f.getQuestion().isBlank()) {
+            if ("down".equals(f.getRating())
+                    && f.getQuestion() != null
+                    && !f.getQuestion().isBlank()) {
                 out.add(new EvalCase(null, f.getQuestion().trim(), null));
             }
         }

@@ -44,8 +44,8 @@ public class RoutingEmbeddingModel implements EmbeddingModel {
         try {
             return context.getBean(name, EmbeddingModel.class);
         } catch (Exception e) {
-            throw new IllegalStateException("当前供应商 " + properties.getAiProvider()
-                    + " 的向量模型未装配（Bean: " + name + "），请检查配置或改用 dashscope", e);
+            throw new IllegalStateException(
+                    "当前供应商 " + properties.getAiProvider() + " 的向量模型未装配（Bean: " + name + "），请检查配置或改用 dashscope", e);
         }
     }
 

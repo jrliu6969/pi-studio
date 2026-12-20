@@ -1,5 +1,7 @@
 package com.jrl.store;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.annotation.RateLimit;
 import com.jrl.interceptor.RateLimitInterceptor;
@@ -7,17 +9,13 @@ import com.jrl.observability.AiUsageMeter;
 import com.jrl.security.JwtTokenService;
 import com.jrl.security.SecurityProperties;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.method.HandlerMethod;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 有状态组件持久化语义测试：用一个共享 store 模拟重启，
@@ -78,6 +76,7 @@ class StatePersistenceTest {
         PersistentState shared = state();
         SecurityProperties props = new SecurityProperties();
         props.setTokenExpirationHours(2);
+        props.setJwtSecret("persistence-test-secret-0123456789abcdef0123456789");
 
         JwtTokenService before = new JwtTokenService(props, new ObjectMapper());
         before.setState(shared);
@@ -86,8 +85,7 @@ class StatePersistenceTest {
 
         JwtTokenService after = new JwtTokenService(props, new ObjectMapper());
         after.setState(shared);
-        assertThrows(JwtTokenService.JwtTokenException.class, () -> after.verify(token),
-                "重启后已退出 Token 应保持失效");
+        assertThrows(JwtTokenService.JwtTokenException.class, () -> after.verify(token), "重启后已退出 Token 应保持失效");
     }
 
     @Test
@@ -96,6 +94,7 @@ class StatePersistenceTest {
         PersistentState shared = state();
         SecurityProperties props = new SecurityProperties();
         props.setTokenExpirationHours(2);
+        props.setJwtSecret("persistence-test-secret-0123456789abcdef0123456789");
 
         JwtTokenService before = new JwtTokenService(props, new ObjectMapper());
         before.setState(shared);
@@ -123,8 +122,7 @@ class StatePersistenceTest {
 
         RateLimitInterceptor after = new RateLimitInterceptor();
         after.setState(shared);
-        assertFalse(after.preHandle(req, new MockHttpServletResponse(), handler),
-                "重启后已用 2 次配额，第 3 次应被拒");
+        assertFalse(after.preHandle(req, new MockHttpServletResponse(), handler), "重启后已用 2 次配额，第 3 次应被拒");
     }
 
     @Test

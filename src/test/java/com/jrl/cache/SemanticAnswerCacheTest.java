@@ -1,12 +1,11 @@
 package com.jrl.cache;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.jrl.common.AnswerResponse;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SemanticAnswerCacheTest {
 
@@ -31,8 +30,7 @@ class SemanticAnswerCacheTest {
 
     @Test
     void cosineOfDisjointVectorsIsZero() {
-        assertEquals(0.0, SemanticAnswerCache.cosine(
-                java.util.Map.of("月季", 2), java.util.Map.of("病害", 3)), 1e-9);
+        assertEquals(0.0, SemanticAnswerCache.cosine(java.util.Map.of("月季", 2), java.util.Map.of("病害", 3)), 1e-9);
     }
 
     @Test

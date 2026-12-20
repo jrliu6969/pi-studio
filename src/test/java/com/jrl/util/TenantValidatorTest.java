@@ -1,9 +1,9 @@
 package com.jrl.util;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** TenantValidator 纯单元测试：机构 ID 白名单，防止过滤表达式注入。 */
 class TenantValidatorTest {

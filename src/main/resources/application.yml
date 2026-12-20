@@ -57,18 +57,23 @@ app:
     timeout-seconds: ${SHELL_TOOL_TIMEOUT:10}
     max-output-chars: ${SHELL_TOOL_MAX_OUTPUT:4000}
     max-command-chars: ${SHELL_TOOL_MAX_COMMAND:2000}
-  # 登录鉴权：默认关闭（所有接口放行，行为与引入安全框架前一致）
-  # 设 SECURITY_ENABLED=true 开启强制鉴权：白名单外接口需 Authorization: Bearer <token>
+  # 登录鉴权：默认关闭（所有接口放行，便于本机开箱即用；服务默认只监听 127.0.0.1）
+  # 对外提供服务前请设 SECURITY_ENABLED=true（或用 SPRING_PROFILES_ACTIVE=prod 自动开启严格模式）：
+  # 白名单外接口需 Authorization: Bearer <token>
   security:
     enabled: ${SECURITY_ENABLED:false}
     user: ${SECURITY_USER:admin}
-    password: ${SECURITY_PASSWORD:admin123}  # 生产环境务必通过环境变量覆盖
-    jwt-secret: ${SECURITY_JWT_SECRET:pi-studio-dev-secret-change-me-please-32bytes-min}
+    # 留空：首次启动随机生成 16 位初始密码，仅在启动日志中打印一次；生产环境请显式设置
+    password: ${SECURITY_PASSWORD:}
+    # 留空：进程级随机签名密钥（重启后已签发 Token 失效）；生产环境请设置至少 32 字节随机串
+    jwt-secret: ${SECURITY_JWT_SECRET:}
     token-expiration-hours: ${SECURITY_TOKEN_HOURS:12}
     # 允许跨域来源模式（逗号分隔）；留空时默认仅 localhost / 127.0.0.1
     allowed-origins: ${SECURITY_ALLOWED_ORIGINS:}
-    # 严格模式：开启鉴权时禁止默认密码/开发 JWT 密钥，否则启动失败
+    # 严格模式：prod profile 默认开启；要求显式提供强密码与随机密钥，否则启动失败
     strict: ${SECURITY_STRICT:false}
+    # 已有用户时可设 true：把管理员密码重置为 SECURITY_PASSWORD（留空则随机生成并打印一次）
+    reset-admin-password: ${SECURITY_RESET_PASSWORD:false}
   rate-limit:
     # 是否信任 X-Forwarded-For 等代理头；默认 false，防止伪造 IP 绕过限流
     trust-proxy-headers: ${RATE_LIMIT_TRUST_PROXY:false}
@@ -212,6 +217,9 @@ recognition:
   cache-ttl-minutes: ${RECOGNITION_CACHE_TTL_MINUTES:10}
 
 server:
+  # 默认只监听本机回环地址：本地开箱即用，不会无意暴露到局域网/公网
+  # 容器化（Docker/K8s）或确需局域网访问时显式设置 SERVER_ADDRESS=0.0.0.0
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: 8080
   # 优雅关闭：停止接收新请求，等待在途请求完成，避免部署时请求被硬切断
   shutdown: graceful
@@ -268,6 +276,9 @@ logging:
   level:
     com.alibaba.cloud.ai: INFO
     com.jrl: INFO
+    # Qdrant 离线时 gRPC 客户端会打印整段 ERROR 堆栈；业务层已改为单行中文 WARN，这里关闭底层噪音
+    io.qdrant: OFF
+    io.grpc: OFF
   pattern:
     # traceId 由 TraceIdFilter 写入 MDC；异步线程通过 TraceContext 显式传递
     console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-}] - %msg%n"

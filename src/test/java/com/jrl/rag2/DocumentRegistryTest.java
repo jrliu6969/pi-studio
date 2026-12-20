@@ -1,15 +1,14 @@
 package com.jrl.rag2;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.impl.InMemoryKeyValueStore;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class DocumentRegistryTest {
 
@@ -56,7 +55,8 @@ class DocumentRegistryTest {
         // 直接通过 register 的老签名写入默认分类
         reg.register("o1", "old.pdf", "h9", 1);
         @SuppressWarnings("unchecked")
-        Map<String, Object> doc = ((List<Map<String, Object>>) reg.list("o1", 1, 20).get("documents")).get(0);
+        Map<String, Object> doc =
+                ((List<Map<String, Object>>) reg.list("o1", 1, 20).get("documents")).get(0);
         assertEquals("通用", doc.get("category"));
     }
 }

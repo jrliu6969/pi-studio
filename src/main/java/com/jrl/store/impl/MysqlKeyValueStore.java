@@ -5,10 +5,6 @@ import com.jrl.store.StoreProperties;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.core.io.ClassPathResource;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -21,6 +17,9 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ClassPathResource;
 
 /**
  * MySQL 业务存储实现：所有业务组件通过 KeyValueStore 接口统一读写 MySQL。
@@ -55,11 +54,16 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
         try {
             this.dataSource = new HikariDataSource(config);
             initSchema();
-            logger.info("[存储] MySQL 已连接：{}:{}/{}（用户 {}，连接池上限 {}）",
-                    host, port, database, username, dataSource.getMaximumPoolSize());
+            logger.info(
+                    "[存储] MySQL 已连接：{}:{}/{}（用户 {}，连接池上限 {}）",
+                    host,
+                    port,
+                    database,
+                    username,
+                    dataSource.getMaximumPoolSize());
         } catch (RuntimeException e) {
-            throw new IllegalStateException("MySQL 初始化失败（" + host + ":" + port + "/" + database
-                    + "）：" + rootMessage(e), e);
+            throw new IllegalStateException(
+                    "MySQL 初始化失败（" + host + ":" + port + "/" + database + "）：" + rootMessage(e), e);
         }
     }
 
@@ -75,7 +79,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
             throw new IllegalStateException("读取建表脚本 db/schema.sql 失败", e);
         }
         String cleaned = script.replaceAll("(?m)^\\s*--.*$", "");
-        try (Connection conn = connection(); Statement stmt = conn.createStatement()) {
+        try (Connection conn = connection();
+                Statement stmt = conn.createStatement()) {
             for (String raw : cleaned.split(";")) {
                 String sql = raw.trim();
                 if (!sql.isEmpty()) {
@@ -106,11 +111,12 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
 
     @Override
     public void put(String namespace, String key, String value, Duration ttl) {
-        long expireAt = ttl == null || ttl.isZero() || ttl.isNegative()
-                ? 0 : System.currentTimeMillis() + ttl.toMillis();
+        long expireAt =
+                ttl == null || ttl.isZero() || ttl.isNegative() ? 0 : System.currentTimeMillis() + ttl.toMillis();
         String sql = "INSERT INTO kv_store (namespace, k, v, expire_at) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE v = VALUES(v), expire_at = VALUES(expire_at)";
-        try (Connection conn = connection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = connection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ns(namespace));
             ps.setString(2, key);
             ps.setString(3, value);
@@ -125,7 +131,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
     public Optional<String> get(String namespace, String key) {
         String sql = "SELECT v, expire_at FROM kv_store WHERE namespace=? AND k=?";
         boolean expired = false;
-        try (Connection conn = connection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = connection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ns(namespace));
             ps.setString(2, key);
             try (ResultSet rs = ps.executeQuery()) {
@@ -152,7 +159,7 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
     @Override
     public void delete(String namespace, String key) {
         try (Connection conn = connection();
-             PreparedStatement ps = conn.prepareStatement("DELETE FROM kv_store WHERE namespace=? AND k=?")) {
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM kv_store WHERE namespace=? AND k=?")) {
             ps.setString(1, ns(namespace));
             ps.setString(2, key);
             ps.executeUpdate();
@@ -164,7 +171,7 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
     @Override
     public int deleteNamespace(String namespace) {
         try (Connection conn = connection();
-             PreparedStatement ps = conn.prepareStatement("DELETE FROM kv_store WHERE namespace=?")) {
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM kv_store WHERE namespace=?")) {
             ps.setString(1, ns(namespace));
             return ps.executeUpdate();
         } catch (SQLException e) {
@@ -176,8 +183,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
     public long count(String namespace) {
         cleanExpired();
         try (Connection conn = connection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "SELECT COUNT(*) FROM kv_store WHERE namespace=? AND (expire_at=0 OR expire_at>?)")) {
+                PreparedStatement ps = conn.prepareStatement(
+                        "SELECT COUNT(*) FROM kv_store WHERE namespace=? AND (expire_at=0 OR expire_at>?)")) {
             ps.setString(1, ns(namespace));
             ps.setLong(2, System.currentTimeMillis());
             try (ResultSet rs = ps.executeQuery()) {
@@ -209,8 +216,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
                     ps.executeUpdate();
                 }
                 long next;
-                try (PreparedStatement sel = conn.prepareStatement(
-                        "SELECT v FROM kv_store WHERE namespace=? AND k=? FOR UPDATE")) {
+                try (PreparedStatement sel =
+                        conn.prepareStatement("SELECT v FROM kv_store WHERE namespace=? AND k=? FOR UPDATE")) {
                     sel.setString(1, ns);
                     sel.setString(2, key);
                     try (ResultSet rs = sel.executeQuery()) {
@@ -233,7 +240,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
         cleanExpired();
         Map<String, String> result = new LinkedHashMap<>();
         String sql = "SELECT k, v FROM kv_store WHERE namespace=? AND (expire_at=0 OR expire_at>?)";
-        try (Connection conn = connection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = connection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ns(namespace));
             ps.setLong(2, System.currentTimeMillis());
             try (ResultSet rs = ps.executeQuery()) {
@@ -254,8 +262,8 @@ public class MysqlKeyValueStore implements KeyValueStore, AutoCloseable {
 
     private void cleanExpired() {
         try (Connection conn = connection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "DELETE FROM kv_store WHERE expire_at > 0 AND expire_at < ?")) {
+                PreparedStatement ps =
+                        conn.prepareStatement("DELETE FROM kv_store WHERE expire_at > 0 AND expire_at < ?")) {
             ps.setLong(1, System.currentTimeMillis());
             ps.executeUpdate();
         } catch (SQLException ignored) {

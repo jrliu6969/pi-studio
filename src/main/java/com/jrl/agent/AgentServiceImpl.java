@@ -2,6 +2,9 @@ package com.jrl.agent;
 
 import com.jrl.common.AiCallException;
 import com.jrl.config.model.ModelOptionsFactory;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -11,10 +14,6 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Agent 编排实现：把注册好的工具交给模型，由模型自主决定调用，
@@ -45,17 +44,18 @@ public class AgentServiceImpl implements AgentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jrl.observability.AiUsageMeter usageMeter;
 
-    public AgentServiceImpl(ChatClient.Builder builder, AgentTools agentTools,
-                            ToolTraceContext traceContext, ModelOptionsFactory optionsFactory,
-                            AgentProperties properties) {
+    public AgentServiceImpl(
+            ChatClient.Builder builder,
+            AgentTools agentTools,
+            ToolTraceContext traceContext,
+            ModelOptionsFactory optionsFactory,
+            AgentProperties properties) {
         this.agentTools = agentTools;
         this.traceContext = traceContext;
         this.optionsFactory = optionsFactory;
         this.properties = properties;
-        this.chatClient = builder
-                .defaultSystem(SYSTEM_PROMPT)
-                .defaultTools(agentTools)
-                .build();
+        this.chatClient =
+                builder.defaultSystem(SYSTEM_PROMPT).defaultTools(agentTools).build();
     }
 
     @Override
@@ -73,7 +73,8 @@ public class AgentServiceImpl implements AgentService {
         traceContext.begin();
         try {
             ChatOptions options = optionsFactory.chatOptions(null, properties.getTemperature());
-            String answer = chatClient.prompt()
+            String answer = chatClient
+                    .prompt()
                     .messages(messages)
                     .options(options.mutate())
                     .call()
@@ -106,14 +107,12 @@ public class AgentServiceImpl implements AgentService {
         // 流式下工具由模型在内部循环执行；轨迹同样经 ThreadLocal 采集，
         // 但流结束时统一没法回传轨迹对象，故流式以文本为准（轨迹在非流式接口展示）。
         traceContext.begin();
-        java.util.concurrent.atomic.AtomicBoolean usageRecorded =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        return chatClient.prompt()
-                .messages(messages)
-                .options(options.mutate())
-                .stream()
+        java.util.concurrent.atomic.AtomicBoolean usageRecorded = new java.util.concurrent.atomic.AtomicBoolean(false);
+        return chatClient.prompt().messages(messages).options(options.mutate()).stream()
                 .content()
-                .doOnNext(chunk -> { /* 逐块输出，无需处理 */ })
+                .doOnNext(chunk -> {
+                    /* 逐块输出，无需处理 */
+                })
                 .doOnError(e -> {
                     traceContext.end();
                     if (usageMeter != null && usageRecorded.compareAndSet(false, true)) {

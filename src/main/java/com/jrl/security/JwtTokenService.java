@@ -3,13 +3,9 @@ package com.jrl.security;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jrl.store.PersistentState;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -19,6 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 /**
  * 轻量 JWT 签发与校验（HMAC-SHA256 + JDK 自带 crypto，零第三方依赖）。
@@ -29,7 +31,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class JwtTokenService {
 
+    private static final Logger logger = LoggerFactory.getLogger(JwtTokenService.class);
     private static final String ALGORITHM = "HmacSHA256";
+    private static final int MIN_SECRET_BYTES = 32;
+    private static final int GENERATED_SECRET_BYTES = 48;
     private static final String HEADER_JSON = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
     private static final String NS_REVOKED = "jwt-revoked";
@@ -51,8 +56,33 @@ public class JwtTokenService {
     public JwtTokenService(SecurityProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
-        this.secretKey = new SecretKeySpec(
-                properties.getJwtSecret().getBytes(StandardCharsets.UTF_8), ALGORITHM);
+        this.secretKey = new SecretKeySpec(resolveSecret(properties), ALGORITHM);
+    }
+
+    /**
+     * 解析签名密钥：显式配置优先；未配置时生成进程级随机密钥。
+     * 随机密钥避免仓库中出现人人皆知的默认密钥，但重启后已签发 Token 会全部失效，
+     * 因此多实例或需要会话跨重启存活的部署必须显式配置 SECURITY_JWT_SECRET。
+     * 仅在开启鉴权时提示，避免默认关闭鉴权时用无关警告干扰首次启动。
+     */
+    private static byte[] resolveSecret(SecurityProperties properties) {
+        String configured = properties.getJwtSecret();
+        if (configured == null || configured.isBlank()) {
+            byte[] random = new byte[GENERATED_SECRET_BYTES];
+            new SecureRandom().nextBytes(random);
+            if (properties.isEnabled()) {
+                logger.warn(
+                        "[安全] 未配置 SECURITY_JWT_SECRET：本次进程使用随机临时签名密钥，重启后已签发 Token 全部失效；"
+                                + "生产环境/多实例部署请显式配置至少 {} 字节的随机串。",
+                        MIN_SECRET_BYTES);
+            }
+            return random;
+        }
+        byte[] bytes = configured.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < MIN_SECRET_BYTES && properties.isEnabled()) {
+            logger.warn("[安全] SECURITY_JWT_SECRET 长度不足 {} 字节（当前 {} 字节），建议更换为更长的随机串。", MIN_SECRET_BYTES, bytes.length);
+        }
+        return bytes;
     }
 
     /** 签发 Token。roles 传入 getAuthority() 形式（如 ROLE_ADMIN）。 */

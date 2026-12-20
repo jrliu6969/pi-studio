@@ -1,13 +1,8 @@
 package com.jrl.service;
 
 import com.jrl.common.AiCallException;
+import com.jrl.util.AiErrorResolver;
 import com.jrl.util.CategoryUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -21,6 +16,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 异步入库：把耗时的解析 / OCR / embedding 放到专用线程池执行，
@@ -37,8 +37,10 @@ public class AsyncIngestService {
     private final ExecutorService ingestExecutor;
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
 
-    public AsyncIngestService(AdvancedRagService advancedRagService, Rag2Service rag2Service,
-                              @Qualifier("ingestExecutor") ExecutorService ingestExecutor) {
+    public AsyncIngestService(
+            AdvancedRagService advancedRagService,
+            Rag2Service rag2Service,
+            @Qualifier("ingestExecutor") ExecutorService ingestExecutor) {
         this.advancedRagService = advancedRagService;
         this.rag2Service = rag2Service;
         this.ingestExecutor = ingestExecutor;
@@ -68,10 +70,14 @@ public class AsyncIngestService {
         } catch (IOException e) {
             throw new IllegalArgumentException("读取上传文件失败");
         }
-        MultipartFile copy = new InMemoryMultipartFile(file.getName(), file.getOriginalFilename(),
-                file.getContentType(), bytes);
-        Job job = new Job(UUID.randomUUID().toString().replace("-", "").substring(0, 16),
-                m, organId, category, file.getOriginalFilename());
+        MultipartFile copy =
+                new InMemoryMultipartFile(file.getName(), file.getOriginalFilename(), file.getContentType(), bytes);
+        Job job = new Job(
+                UUID.randomUUID().toString().replace("-", "").substring(0, 16),
+                m,
+                organId,
+                category,
+                file.getOriginalFilename());
         jobs.put(job.getJobId(), job);
         trimJobs();
         try {
@@ -90,12 +96,25 @@ public class AsyncIngestService {
                     ? rag2Service.ingest(file, job.getOrganId(), job.getCategory())
                     : advancedRagService.ingestDocument(file, job.getOrganId(), job.getCategory());
             job.success(count);
-            logger.info("[异步入库] 任务完成 jobId={} mode={} organId={} 切片数={}",
-                    job.getJobId(), job.getMode(), job.getOrganId(), count);
+            logger.info(
+                    "[异步入库] 任务完成 jobId={} mode={} organId={} 切片数={}",
+                    job.getJobId(),
+                    job.getMode(),
+                    job.getOrganId(),
+                    count);
         } catch (Exception e) {
-            logger.warn("[异步入库] 任务失败 jobId={} mode={} organId={}: {}",
-                    job.getJobId(), job.getMode(), job.getOrganId(), e.getMessage());
+            logger.warn(
+                    "[异步入库] 任务失败 jobId={} mode={} organId={}: {}",
+                    job.getJobId(),
+                    job.getMode(),
+                    job.getOrganId(),
+                    e.getMessage());
             String msg = e.getMessage();
+            if (AiErrorResolver.isMissingModelKey(e)) {
+                msg = AiErrorResolver.MISSING_API_KEY_HINT;
+            } else if (AiErrorResolver.isQdrantUnavailable(e)) {
+                msg = AiErrorResolver.QDRANT_UNAVAILABLE_HINT;
+            }
             job.fail(msg == null || msg.isBlank() ? e.getClass().getSimpleName() : msg);
         }
     }
@@ -163,17 +182,49 @@ public class AsyncIngestService {
             this.finishedAt = System.currentTimeMillis();
         }
 
-        public String getJobId() { return jobId; }
-        public String getMode() { return mode; }
-        public String getOrganId() { return organId; }
-        public String getCategory() { return category; }
-        public String getFilename() { return filename; }
-        public String getStatus() { return status; }
-        public int getResultCount() { return resultCount; }
-        public String getError() { return error; }
-        public long getCreatedAt() { return createdAt; }
-        public long getStartedAt() { return startedAt; }
-        public long getFinishedAt() { return finishedAt; }
+        public String getJobId() {
+            return jobId;
+        }
+
+        public String getMode() {
+            return mode;
+        }
+
+        public String getOrganId() {
+            return organId;
+        }
+
+        public String getCategory() {
+            return category;
+        }
+
+        public String getFilename() {
+            return filename;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public int getResultCount() {
+            return resultCount;
+        }
+
+        public String getError() {
+            return error;
+        }
+
+        public long getCreatedAt() {
+            return createdAt;
+        }
+
+        public long getStartedAt() {
+            return startedAt;
+        }
+
+        public long getFinishedAt() {
+            return finishedAt;
+        }
     }
 
     /** 请求结束后 MultipartFile 临时文件可能被清理，提交时拷贝到内存再由本类承载。 */
@@ -191,25 +242,39 @@ public class AsyncIngestService {
         }
 
         @Override
-        public String getName() { return name; }
+        public String getName() {
+            return name;
+        }
 
         @Override
-        public String getOriginalFilename() { return originalFilename; }
+        public String getOriginalFilename() {
+            return originalFilename;
+        }
 
         @Override
-        public String getContentType() { return contentType; }
+        public String getContentType() {
+            return contentType;
+        }
 
         @Override
-        public boolean isEmpty() { return bytes.length == 0; }
+        public boolean isEmpty() {
+            return bytes.length == 0;
+        }
 
         @Override
-        public long getSize() { return bytes.length; }
+        public long getSize() {
+            return bytes.length;
+        }
 
         @Override
-        public byte[] getBytes() { return bytes; }
+        public byte[] getBytes() {
+            return bytes;
+        }
 
         @Override
-        public InputStream getInputStream() { return new ByteArrayInputStream(bytes); }
+        public InputStream getInputStream() {
+            return new ByteArrayInputStream(bytes);
+        }
 
         @Override
         public void transferTo(File dest) throws IOException, IllegalStateException {

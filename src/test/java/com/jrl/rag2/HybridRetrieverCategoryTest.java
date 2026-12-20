@@ -1,5 +1,11 @@
 package com.jrl.rag2;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,17 +17,12 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 /** 混合检索按资料分类过滤测试。 */
 class HybridRetrieverCategoryTest {
 
-    @Mock private VectorStore vectorStore;
+    @Mock
+    private VectorStore vectorStore;
+
     private Bm25Index bm25Index;
     private HybridRetriever retriever;
 
@@ -55,10 +56,16 @@ class HybridRetrieverCategoryTest {
     @Test
     @DisplayName("BM25 结果按文档分类过滤")
     void bm25ResultsFilteredByCategory() {
-        Document care = Document.builder().id("d1").text("月季养护方法，喜阳光勤浇水")
-                .metadata(Map.of("filename", "care.pdf", "category", "养护手册")).build();
-        Document policy = Document.builder().id("d2").text("月季采购报销流程")
-                .metadata(Map.of("filename", "policy.pdf", "category", "制度")).build();
+        Document care = Document.builder()
+                .id("d1")
+                .text("月季养护方法，喜阳光勤浇水")
+                .metadata(Map.of("filename", "care.pdf", "category", "养护手册"))
+                .build();
+        Document policy = Document.builder()
+                .id("d2")
+                .text("月季采购报销流程")
+                .metadata(Map.of("filename", "policy.pdf", "category", "制度"))
+                .build();
         bm25Index.add("o1", "d1", care.getText(), care);
         bm25Index.add("o1", "d2", policy.getText(), policy);
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
@@ -73,8 +80,11 @@ class HybridRetrieverCategoryTest {
     @DisplayName("空文本切片不会进入融合结果（避免 Rerank 空文档报错）")
     void blankDocsIgnored() {
         Document blank = new Document("   ", Map.of("filename", "empty.pdf", "category", "知识点总结"));
-        Document valid = Document.builder().id("d1").text("PMP 知识点汇总")
-                .metadata(Map.of("filename", "a.pdf", "category", "知识点总结")).build();
+        Document valid = Document.builder()
+                .id("d1")
+                .text("PMP 知识点汇总")
+                .metadata(Map.of("filename", "a.pdf", "category", "知识点总结"))
+                .build();
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(blank, valid));
 
         List<HybridRetriever.Hit> hits = retriever.retrieve("PMP", "o1", List.of("知识点总结"));
@@ -87,7 +97,11 @@ class HybridRetrieverCategoryTest {
     @DisplayName("不传分类时保持原有行为不过滤")
     void noCategoryNoFilter() {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
-        Document d = Document.builder().id("d1").text("月季养护").metadata(Map.of("filename", "a.txt")).build();
+        Document d = Document.builder()
+                .id("d1")
+                .text("月季养护")
+                .metadata(Map.of("filename", "a.txt"))
+                .build();
         bm25Index.add("o1", "d1", "月季养护", d);
 
         List<HybridRetriever.Hit> hits = retriever.retrieve("月季", "o1");

@@ -12,8 +12,7 @@ public class Conversation {
     private long updatedAt;
     private List<ChatMessage> messages = new ArrayList<>();
 
-    public Conversation() {
-    }
+    public Conversation() {}
 
     public Conversation(String id, String title, long createdAt, long updatedAt) {
         this.id = id;
@@ -23,19 +22,42 @@ public class Conversation {
         this.messages = new ArrayList<>();
     }
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public long getCreatedAt() { return createdAt; }
-    public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
+    public String getTitle() {
+        return title;
+    }
 
-    public long getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-    public List<ChatMessage> getMessages() { return messages; }
+    public long getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(long createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public long getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(long updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public List<ChatMessage> getMessages() {
+        return messages;
+    }
+
     public void setMessages(List<ChatMessage> messages) {
         this.messages = messages == null ? new ArrayList<>() : messages;
     }

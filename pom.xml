@@ -35,7 +35,7 @@
         <!-- 目标 JDK 21（LTS）。项目未使用任何 22+ 专属语法，全部测试在 JDK 21 下通过 -->
         <java.version>21</java.version>
         <!-- Spring AI Alibaba 的版本，对应底层的 Spring AI 1.0.0 正式版 -->
-        <spring-ai-alibaba.version>1.0.0.2</spring-ai-alibaba.version>
+        <spring-ai-alibaba.version>2.1.0.1</spring-ai-alibaba.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 

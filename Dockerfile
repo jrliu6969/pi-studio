@@ -6,7 +6,7 @@
 #   - eclipse-temurin 镜像只含 JDK/JRE，不含 Maven，因此构建阶段使用官方 maven 镜像；
 #   - 拷贝 jar 用通配符，升级 pom 版本号后无需改动本文件。
 # ============================================================
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.10.2-eclipse-temurin-27 AS builder
 WORKDIR /build
 
 # 先只拷贝 pom，利用 Docker 层缓存：依赖不变时不重复下载

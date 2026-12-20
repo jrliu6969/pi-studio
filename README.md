@@ -280,7 +280,7 @@ A：请访问 `http://localhost:8080/swagger-ui.html`。`63342` 是 IntelliJ IDE
 A：不需要。把资料按分类上传到知识库，在问答时勾选对应「资料范围」即可；再把自己的典型问题替换进评测集，就能量化回答质量。完整清单见 [docs/DOMAIN_PACK.md](docs/DOMAIN_PACK.md)，实操记录见 [docs/PMP_KB_GUIDE.md](docs/PMP_KB_GUIDE.md)。
 
 **Q：项目使用的 Spring Boot / Spring AI 是什么版本？**  
-A：当前构建基线为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1（JDK 21 LTS），均处于官方开源支持期内；v1.0.0 曾基于已停止维护的 Spring Boot 3.4。补丁与小版本更新由 Dependabot 持续跟踪，跨主版本升级手动评估。
+A：当前构建基线为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1（JDK 21 LTS），均处于官方开源支持期内；v1.0.0 曾基于已停止维护的 Spring Boot 3.4，v1.0.1 起已完成升级。补丁与小版本更新由 Dependabot 持续跟踪，跨主版本升级手动评估。
 
 **Q：会泄露我的 Key 或数据库密码吗？**  
 A：密钥只从环境变量或本地 `.env` 读取；`.env` 已被 `.gitignore` 忽略；日志、健康检查与只读就绪接口只返回“是否已配置”，不返回密钥内容。

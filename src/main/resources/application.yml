@@ -268,7 +268,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    version: "1.0.0"
+    version: "1.0.1"
     java: "21"
     description: "PI Studio - 开源可自托管的中文 AI 问答与知识库工作台"
 

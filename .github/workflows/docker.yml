@@ -39,6 +39,8 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=sha
+            # 默认分支（main）更新 latest，保证 README 中的 :latest 一行启动始终对应最新代码
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push
         uses: docker/build-push-action@v7

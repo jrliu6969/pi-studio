@@ -19,7 +19,7 @@ public class ApiDocsController {
     public Result<Map<String, Object>> docs() {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("title", "PI Studio API");
-        root.put("version", "1.0.0");
+        root.put("version", "1.0.1");
         root.put("baseUrl", "");
         root.put("note", "所有响应体为 Result<T>{code,message,data,timestamp,traceId}；流式接口为 SSE(text/event-stream)");
 

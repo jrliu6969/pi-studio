@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [1.0.1] - 2026-12-20
+
+首次公开发布后的整合版本：涵盖开箱即用体验、默认安全策略收紧、Spring Boot 4 / Spring AI 2 升级、工程化与文档补齐。
+
 ### 首次体验与启动（新增）
 
 - **无 Key / Qdrant 未连接统一提示**：未配置模型 Key 或模型未装配时，各入口（普通问答、流式问答、RAG 2.0、异步入库任务）统一返回“尚未配置模型 API Key（或 Key 无效）：请在项目根目录 .env 填写/检查 DASHSCOPE_API_KEY 后重启应用（或改用本地 Ollama）”；Qdrant 未连接时返回带启动命令的中文提示；工作台收到缺 Key 错误时会高亮首屏“还差一步”配置卡片。
@@ -26,6 +32,11 @@
 - 接入 **JaCoCo** 覆盖率报告（`mvn test` 自动生成 `target/site/jacoco/index.html`，当前行覆盖约 67%、分支覆盖约 49%）。
 - 新增 **Testcontainers** 集成测试 `MySqlPersistenceTest`：用真实 MySQL 8.4 容器验证建表、KV 读写/自增/命名空间、TTL 过期、重连持久化与账号 BCrypt 存储；本机无 Docker 时自动跳过，CI 自动运行。
 - 新增演示 GIF（`docs/images/demo.gif`）与带引用的回答截图（`docs/images/cited-answer.png`），并更新中英文 README 展示。
+
+### 修复
+
+- 修正 `MySqlPersistenceTest.keyValueCrudAgainstRealMySql` 的命名空间删除计数断言（删除 `k1` 后仍有 `k2` 与 `counter` 两个键，`deleteNamespace` 应返回 2 而非 1），使 CI 中的真实 MySQL 集成测试稳定通过。
+- Docker 镜像工作流补充 `latest` 标签规则（仅默认分支），修复 `ghcr.io/jrliu6969/pi-studio:latest` 停留在旧镜像的问题。
 
 ### 变更（依赖与平台升级）
 
@@ -55,4 +66,4 @@
 
 ### 版本说明
 
-- 默认目标运行时为 JDK 21（LTS）；v1.0.0 构建基线为 Spring Boot 3.4.5 / Spring AI 1.0.0 / Spring AI Alibaba 1.0.0.2，已在 Unreleased 中升级为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1。
+- 默认目标运行时为 JDK 21（LTS）；v1.0.0 构建基线为 Spring Boot 3.4.5 / Spring AI 1.0.0 / Spring AI Alibaba 1.0.0.2，已在 1.0.1 中升级为 Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1。

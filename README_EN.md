@@ -183,7 +183,7 @@ Not with bare defaults: authentication is off by default for local convenience (
 Upload them by category in the knowledge base and pick the categories per question. See [docs/DOMAIN_PACK.md](docs/DOMAIN_PACK.md) for the checklist and [docs/PMP_KB_GUIDE.md](docs/PMP_KB_GUIDE.md) for a worked example (both in Chinese).
 
 **Which Spring Boot / Spring AI versions are used?**  
-The current baseline is Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1 (JDK 21 LTS), all within their official open-source support windows; v1.0.0 was based on the now end-of-life Spring Boot 3.4 line. Dependabot tracks patch and minor updates; major upgrades are evaluated manually.
+The current baseline is Spring Boot 4.2.1 / Spring AI 2.1.1 / Spring AI Alibaba 2.1.0.1 (JDK 21 LTS), all within their official open-source support windows; v1.0.0 was based on the now end-of-life Spring Boot 3.4 line, and v1.0.1 and later have completed the upgrade. Dependabot tracks patch and minor updates; major upgrades are evaluated manually.
 
 ## Roadmap
 

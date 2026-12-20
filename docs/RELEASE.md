@@ -36,7 +36,7 @@
 - 仓库描述：`开源可自托管的中文 AI 问答与知识库工作台：RAG 2.0、深度思考任务流、拍照识别、多模型路由`
 - Topics：`spring-boot` `spring-ai` `rag` `qdrant` `llm` `ai-agent` `knowledge-base` `chinese` `self-hosted` `java`
 - 开启 Issues、Discussions；在 Settings → Security 中开启 Private vulnerability reporting
-- 创建 Release：`v1.0.0`，附更新说明与截图（可用 `CHANGELOG.md`）
+- 创建 Release：`v1.0.1`（当前推荐；`v1.0.0` 保留为最早的初始提交标签，不再移动），附更新说明与截图（可用 `CHANGELOG.md`）
 - 推送后在 README 顶部补上 CI 与 Docker 工作流状态徽章（使用仓库实际 URL）
 - 建议在 Settings → Branches 为 `main` 开启分支保护，要求 CI 通过后再合并
 
@@ -50,4 +50,5 @@
 ## 版本节奏
 
 - `v1.0.0`：问答 / 知识库 / 深度思考 / 识别 / 反馈评测 / 控制台 / MySQL-内存双存储 / 一键启动
+- `v1.0.1`：Spring Boot 4.2.1 / Spring AI 2.1.1 升级、开箱即用与安全默认改进、Spotless / JaCoCo / Testcontainers、技术文档与使用文档、启动脚本自动打开浏览器、CI 修复与 `latest` 镜像更新
 - 后续：更多任务流工具、多用户权限增强、默认安全策略进一步收紧

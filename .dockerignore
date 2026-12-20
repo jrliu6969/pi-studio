@@ -1,0 +1,8 @@
+target/
+.git/
+.idea/
+.env
+*.log
+*.class
+.DS_Store
+src/main/frontend/node_modules/

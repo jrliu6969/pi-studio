@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PI Studio · AI 能力控制台</title>
+<style>
+:root{
+  --bg:#080c1a; --bg2:#0f1730; --line:rgba(255,255,255,.11); --text:#eef2ff;
+  --muted:#9aa7c7; --dim:#6d7ba3; --a1:#7c5cff; --a2:#22d3ee;
+  --ok:#34d399; --warn:#fbbf24; --err:#fb7185;
+  --radius:18px; --shadow:0 18px 50px rgba(0,0,0,.32);
+}
+body.light{
+  --bg:#f5f7ff;--bg2:#e8ecfb;--line:rgba(20,28,60,.13);--text:#1a2340;
+  --muted:#5a678a;--dim:#8490ad;--a1:#6b46e5;--a2:#0891b2;
+  --ok:#059669;--warn:#d97706;--err:#e11d48;--shadow:0 18px 45px rgba(30,40,90,.13);
+  background:
+    radial-gradient(900px 600px at 12% -10%,rgba(107,70,229,.13),transparent 60%),
+    radial-gradient(800px 600px at 100% 0%,rgba(8,145,178,.10),transparent 55%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+}
+body.light .card,body.light .sidebar,body.light .topbar{background:rgba(255,255,255,.78)}
+body.light .nav-item:hover{background:rgba(30,40,90,.06)}
+body.light .btn.ghost{color:var(--text);background:rgba(255,255,255,.72)}
+body.light .bubble.user{background:rgba(107,70,229,.14)}
+body.light input,body.light textarea,body.light select{color:var(--text)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text);background:
+    radial-gradient(900px 600px at 12% -10%,rgba(124,92,255,.22),transparent 60%),
+    radial-gradient(800px 600px at 100% 0%,rgba(34,211,238,.14),transparent 55%),
+    radial-gradient(700px 500px at 60% 110%,rgba(236,72,153,.10),transparent 60%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  min-height:100vh;overflow:hidden;
+}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+.auth-pill{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s}
+.auth-pill:hover{border-color:rgba(124,92,255,.5);color:var(--text)}
+.auth-pill b{color:var(--text);font-weight:600}
+.auth-pill .dot.on{background:var(--ok)}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.5px}
+.mode-badge.permissive{background:rgba(251,191,36,.12);color:var(--warn);border:1px solid rgba(251,191,36,.28)}
+.mode-badge.enforced{background:rgba(52,211,153,.12);color:var(--ok);border:1px solid rgba(52,211,153,.28)}
+.token-box{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.6;word-break:break-all;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#a5b4fc;min-height:42px}
+.app{display:flex;height:100vh}
+.sidebar{
+  width:258px;flex:0 0 258px;padding:26px 18px;display:flex;flex-direction:column;gap:26px;
+  background:linear-gradient(180deg,rgba(12,18,38,.94),rgba(9,13,28,.86));
+  border-right:1px solid var(--line);backdrop-filter:blur(18px);z-index:5;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px}
+.brand-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 10px 26px rgba(124,92,255,.35)}
+.brand-mark svg{width:22px;height:22px}
+.brand-title{font-size:17px;font-weight:700;letter-spacing:.4px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:1.2px}
+.nav-label{font-size:10px;color:var(--dim);letter-spacing:2px;padding:0 12px;margin-bottom:8px}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;color:var(--muted);font-size:13px;border:1px solid transparent;background:transparent;transition:all .22s ease;text-align:left;width:100%}
+.nav-item svg{width:17px;height:17px;flex:0 0 17px;opacity:.8}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-item.active{color:#fff;background:linear-gradient(90deg,rgba(124,92,255,.26),rgba(34,211,238,.08));border-color:rgba(124,92,255,.35);box-shadow:inset 3px 0 0 var(--a1)}
+.nav-item .tag{margin-left:auto;font-size:10px;color:var(--dim)}
+.side-foot{margin-top:auto;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.side-foot .row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+.side-foot b{color:var(--text);font-weight:500}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:74px;flex:0 0 74px;display:flex;align-items:center;gap:18px;padding:0 30px;border-bottom:1px solid var(--line);background:rgba(9,13,28,.55);backdrop-filter:blur(14px)}
+.page-title{font-size:19px;font-weight:650}
+.page-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.top-spacer{flex:1}
+.health-pill{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 4px rgba(251,191,36,.14)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.14);animation:pulse 2.4s infinite}
+.dot.err{background:var(--err);box-shadow:0 0 0 4px rgba(251,113,133,.14)}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(52,211,153,0)}}
+.base-wrap{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim)}
+.base-wrap input{width:190px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font-size:11px;outline:none}
+.base-wrap input:focus{border-color:var(--a1)}
+.content{flex:1;overflow-y:auto;padding:28px 30px 42px}
+.view{display:none;animation:fade .35s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:linear-gradient(150deg,rgba(255,255,255,.075),rgba(255,255,255,.028));border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);backdrop-filter:blur(12px);transition:transform .25s ease,border-color .25s ease}
+.card:hover{transform:translateY(-2px);border-color:rgba(124,92,255,.3)}
+.card h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.card .desc{font-size:11.5px;color:var(--muted);line-height:1.65}
+.section-head{margin-bottom:20px}
+.section-head h2{font-size:22px;font-weight:650;letter-spacing:.2px}
+.section-head p{font-size:12px;color:var(--muted);margin-top:6px}
+.gradient-text{background:linear-gradient(100deg,#fff 10%,#b9a8ff 55%,#7ee7f5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{position:relative;overflow:hidden;padding:34px;border-radius:24px;margin-bottom:20px;background:linear-gradient(120deg,rgba(124,92,255,.28),rgba(34,211,238,.13) 55%,rgba(236,72,153,.1));border:1px solid rgba(255,255,255,.16)}
+.hero:after{content:"";position:absolute;right:-90px;top:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 68%)}
+.hero h1{font-size:30px;font-weight:700;letter-spacing:.5px}
+.hero p{font-size:13px;color:#d9def5;margin-top:10px;max-width:620px;line-height:1.8}
+.hero-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:10px 17px;color:#fff;font-size:12px;font-weight:600;background:linear-gradient(120deg,var(--a1),#5b7cfa);box-shadow:0 8px 24px rgba(124,92,255,.28);transition:all .2s ease}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+.btn.cyan{background:linear-gradient(120deg,#0891b2,var(--a2));box-shadow:0 8px 24px rgba(34,211,238,.22)}
+.btn.ghost{background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:linear-gradient(120deg,#be123c,#fb7185);box-shadow:0 8px 24px rgba(251,113,133,.2)}
+.btn.sm{padding:7px 12px;font-size:11px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stat{padding:18px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid var(--line)}
+.stat .label{font-size:11px;color:var(--muted)}
+.stat .value{font-size:25px;font-weight:700;margin-top:8px}
+.stat .foot{font-size:10px;color:var(--dim);margin-top:5px}
+.feature{padding:18px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:pointer;transition:all .2s ease}
+.feature:hover{background:rgba(255,255,255,.075);transform:translateY(-3px);border-color:rgba(34,211,238,.35)}
+.feature .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(124,92,255,.2);margin-bottom:12px}
+.feature .ic svg{width:17px;height:17px}
+.feature h4{font-size:13px;font-weight:600}
+.feature p{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.ep{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;background:rgba(34,211,238,.09);border:1px solid rgba(34,211,238,.2);color:#8ce9f8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px}
+.method{font-weight:700;color:#c4b5fd}
+.ep-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+label.field{display:block;font-size:11px;color:var(--muted);margin-bottom:8px;letter-spacing:.3px}
+input.txt,textarea.txt{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--text);font-size:13px;outline:none;transition:border-color .2s}
+input.txt:focus,textarea.txt:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(124,92,255,.12)}
+textarea.txt{resize:vertical;min-height:78px;line-height:1.6}
+.field-group{margin-bottom:15px}
+.hint{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.drop{border:1.5px dashed rgba(124,92,255,.5);border-radius:16px;padding:32px 18px;text-align:center;background:rgba(124,92,255,.05);transition:all .2s ease;cursor:pointer}
+.drop:hover,.drop.over{background:rgba(124,92,255,.13);border-color:var(--a2)}
+.drop svg{width:34px;height:34px;color:var(--a2);margin-bottom:10px}
+.drop .t{font-size:13px;font-weight:600}
+.drop .s{font-size:11px;color:var(--muted);margin-top:6px}
+.preview{width:100%;max-height:280px;object-fit:contain;border-radius:14px;margin-top:14px;border:1px solid var(--line)}
+.result-box{min-height:132px;padding:16px;border-radius:14px;background:rgba(6,10,24,.55);border:1px solid var(--line);font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.result-box.placeholder{color:var(--dim);display:grid;place-items:center;text-align:center}
+.result-box.error{color:#ffb4b4;border-color:rgba(255,99,99,.45);background:rgba(120,20,30,.14)}
+.result-box.loading{color:#9fb4ff}
+.flow-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.flow-steps .step{font-size:10px;color:var(--muted);padding:4px 9px;border:1px solid var(--line);border-radius:20px}
+.flow-steps .step.on{color:#8ce9f8;border-color:rgba(140,233,248,.5);background:rgba(140,233,248,.08)}
+.meta-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:12px;gap:10px}
+details.raw{margin-top:12px;font-size:11px;color:var(--muted)}
+details.raw summary{cursor:pointer;color:#8ce9f8}
+details.raw pre{white-space:pre-wrap;word-break:break-all;margin-top:8px;padding:10px;border-radius:9px;background:rgba(0,0,0,.3);max-height:180px;overflow:auto;font-size:10px}
+.segment{display:inline-flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);gap:3px}
+.segment label{position:relative}
+.segment input{position:absolute;opacity:0;pointer-events:none}
+.segment span{display:block;padding:8px 14px;border-radius:9px;font-size:11.5px;color:var(--muted);transition:all .2s;cursor:pointer}
+.segment input:checked+span{background:linear-gradient(120deg,var(--a1),#5b7cfa);color:#fff;box-shadow:0 6px 18px rgba(124,92,255,.25)}
+.rag-wrap{display:flex;flex-direction:column;height:calc(100vh - 210px);min-height:480px}
+.chat-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.chat-head .spacer{flex:1}
+.chat{flex:1;overflow-y:auto;padding:20px;border-radius:18px;background:rgba(6,10,24,.42);border:1px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.msg{display:flex;gap:11px;max-width:88%;animation:fade .25s ease}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.ava{width:32px;height:32px;border-radius:10px;flex:0 0 32px;display:grid;place-items:center;font-size:11px;color:#fff}
+.msg.user .ava{background:linear-gradient(135deg,var(--a1),#5b7cfa)}
+.msg.ai .ava{background:linear-gradient(135deg,#0e7490,var(--a2))}
+.bubble{padding:12px 15px;border-radius:14px;font-size:13px;line-height:1.75;background:rgba(255,255,255,.07);border:1px solid var(--line);word-break:break-word}
+.msg.user .bubble{background:linear-gradient(135deg,rgba(124,92,255,.5),rgba(34,211,238,.25));border-color:rgba(124,92,255,.4)}
+.bubble p{margin:6px 0}
+.bubble pre{background:rgba(0,0,0,.35);padding:10px;border-radius:8px;overflow:auto;font-size:11px}
+.bubble code{font-family:ui-monospace,monospace;color:#9ae6ff}
+.typing{color:var(--muted);letter-spacing:3px}
+/* ===== AI Agent 工具调用轨迹 ===== */
+.agent-tools{margin-top:11px;border-top:1px dashed var(--line);padding-top:9px;display:flex;flex-direction:column;gap:7px}
+.agent-tool{border:1px solid rgba(34,211,238,.22);background:rgba(34,211,238,.055);border-radius:10px;overflow:hidden}
+.agent-tool summary{cursor:pointer;list-style:none;padding:8px 11px;display:flex;align-items:center;gap:8px;font-size:11px;color:#8ce9f8;user-select:none}
+.agent-tool summary::-webkit-details-marker{display:none}
+.agent-tool summary .tname{font-weight:600}
+.agent-tool summary .tcost{margin-left:auto;font-size:10px;color:var(--dim);font-family:ui-monospace,monospace}
+.agent-tool summary .ticon{transition:transform .2s}
+.agent-tool[open] summary .ticon{transform:rotate(90deg)}
+.agent-tool .tbody{padding:0 11px 10px;font-size:10.5px;line-height:1.6}
+.agent-tool .trow{margin-top:6px}
+.agent-tool .trow b{color:#c4b5fd;font-weight:600}
+.agent-tool .trow pre{white-space:pre-wrap;word-break:break-word;color:var(--muted);background:rgba(0,0,0,.25);border-radius:7px;padding:7px 9px;margin-top:3px;max-height:150px;overflow:auto}
+.agent-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#8ce9f8;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.22);border-radius:999px;padding:3px 9px}
+.refs{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.ref-toggle{font-size:11px;color:#8ce9f8;cursor:pointer;user-select:none}
+.ref-list{display:none;flex-direction:column;gap:7px;margin-top:8px}
+.ref-list.open{display:flex}
+.ref-item{background:rgba(255,255,255,.04);border-left:2px solid var(--a2);border-radius:8px;padding:8px 10px}
+.ref-file{font-size:10.5px;color:#c4b5fd;margin-bottom:4px}
+.ref-content{font-size:11px;color:var(--muted);line-height:1.6;max-height:110px;overflow:auto;white-space:pre-wrap}
+.composer{display:flex;gap:10px;margin-top:14px;align-items:flex-end}
+.composer textarea{flex:1;min-height:56px;max-height:150px}
+.badge{font-size:10px;padding:3px 9px;border-radius:999px;background:rgba(124,92,255,.16);color:#c4b5fd;border:1px solid rgba(124,92,255,.28)}
+.muted{color:var(--dim)}
+.error-text{color:var(--err)}
+.status-hero{display:flex;align-items:center;gap:16px}
+.status-icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.3)}
+.status-icon svg{width:24px;height:24px;color:var(--ok)}
+.status-name{font-size:18px;font-weight:650}
+.status-meta{font-size:11px;color:var(--muted);margin-top:5px}
+.hc-row{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+.hc-row:last-child{border-bottom:none}
+.hc-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;margin-top:5px;background:var(--warn);box-shadow:0 0 0 4px rgba(251,191,36,.13)}
+.hc-dot.up{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.13)}
+.hc-dot.down{background:var(--err);box-shadow:0 0 0 4px rgba(251,113,133,.13)}
+.hc-body{flex:1;min-width:0}
+.hc-name{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.hc-status{font-size:10px;font-weight:600;letter-spacing:.5px}
+.hc-status.up{color:var(--ok)}.hc-status.down{color:var(--err)}.hc-status.warn{color:var(--warn)}
+.hc-details{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.hc-chip{font-size:10px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted)}
+.hc-chip b{color:var(--text);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:10px;letter-spacing:.6px}
+td{color:var(--muted)}
+td b{color:var(--text);font-weight:500}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:11px 20px;border-radius:12px;background:rgba(15,23,42,.96);border:1px solid rgba(52,211,153,.35);color:var(--text);font-size:12px;z-index:99;transition:all .28s ease;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:rgba(251,113,133,.5)}
+@media(max-width:1050px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){
+  body{overflow:auto}.app{display:block;height:auto}
+  .sidebar{width:100%;height:auto;flex:none;padding:16px;gap:14px}
+  .nav{flex-direction:row;overflow-x:auto}.nav-item{white-space:nowrap;width:auto}
+  .side-foot{display:none}.topbar{padding:0 18px;height:auto;min-height:66px;flex-wrap:wrap}
+  .base-wrap input{width:140px}.content{padding:18px}.g2,.g3,.g4{grid-template-columns:1fr}
+  .rag-wrap{height:auto}.chat{height:420px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 2 4 7v10l8 5 8-5V7z"/><path d="m4 7 8 5 8-5M12 12v10"/></svg></div>
+      <div><div class="brand-title">PI Studio</div><div class="brand-sub">AI CAPABILITY CONSOLE</div></div>
+    </div>
+    <div>
+      <div class="nav-label">工作台</div>
+      <nav class="nav">
+        <a class="nav-item" id="backWorkbenchLink" data-path="/" href="/" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 18l-6-6 6-6"/></svg>返回对话工作台<span class="tag">←</span></a>
+        <button class="nav-item active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 3l9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>总览</button>
+        <button class="nav-item" data-view="flower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l1.5-3h5L16 6"/></svg>拍照识花<span class="tag">POST</span></button>
+        <button class="nav-item" data-view="recognition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6m-3-3h6"/></svg>拍照识别<span class="tag">30 分支</span></button>
+        <button class="nav-item" data-view="path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h6l2 2h8v11H4z"/><path d="M4 10h16"/></svg>路径识花<span class="tag">GET</span></button>
+        <button class="nav-item" data-view="rag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/></svg>知识库问答<span class="tag">4 模式</span></button>
+        <button class="nav-item" data-view="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M9 17h6"/></svg>AI Agent<span class="tag">工具调用</span></button>
+        <button class="nav-item" data-view="multimodal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 16 4-4 3 3 4-5 5 6"/></svg>多模态<span class="tag">NEW</span></button>
+        <button class="nav-item" data-view="docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>文档管理<span class="tag">RAG</span></button>
+        <button class="nav-item" data-view="auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>登录鉴权<span class="tag">Security</span></button>
+        <button class="nav-item" data-view="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>系统状态<span class="tag">10 API</span></button>
+        <button class="nav-item" data-view="engineering"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/></svg>工程化<span class="tag">可观测</span></button>
+        <button class="nav-item" data-view="product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>用量洞察<span class="tag">图表</span></button>
+        <button class="nav-item" data-view="quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>反馈与评测<span class="tag">NEW</span></button>
+      </nav>
+    </div>
+    <div class="side-foot">
+      <div class="row"><span>服务地址</span><b id="sideBase">localhost:8080</b></div>
+      <div class="row"><span>运行状态</span><b id="sideHealth">检测中</b></div>
+      <div class="row"><span>缓存条目</span><b id="sideCache">-</b></div>
+      <div class="hint">所有按钮均直接调用真实后端接口</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><div class="page-title" id="pageTitle">总览</div><div class="page-sub" id="pageSub">一屏掌握所有 AI 能力</div></div>
+      <div class="top-spacer"></div>
+      <div class="base-wrap"><span>API</span><input id="apiBase" type="text" placeholder="http://localhost:8080"></div>
+      <div class="health-pill"><span class="dot" id="healthDot"></span><span id="healthText">检测中</span></div>
+      <button class="auth-pill" id="authPill" title="查看登录鉴权状态"><span class="dot" id="authDot"></span><span id="authLabel">鉴权检测中</span></button>
+      <button class="auth-pill" id="themeBtn" title="切换明暗主题">深色主题</button>
+    </header>
+    <div class="content">
+      <section class="view active" id="view-overview">
+        <div class="hero">
+          <h1 class="gradient-text">把 AI 能力，装进一个控制台</h1>
+          <p>视觉识别、知识库问答、流式溯源、文档入库与缓存治理——后端已实现的每一个接口，都在这里可以直接看到、点到、验证到。</p>
+          <div class="hero-actions">
+            <button class="btn" data-goto="flower">开始识花</button>
+            <button class="btn cyan" data-goto="rag">体验知识库问答</button>
+            <button class="btn ghost" data-goto="system">查看接口清单</button>
+          </div>
+        </div>
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="stat"><div class="label">服务健康</div><div class="value" id="statHealth">--</div><div class="foot">/flower/health</div></div>
+          <div class="stat"><div class="label">图片缓存</div><div class="value" id="statCache">--</div><div class="foot">TTL 10 分钟</div></div>
+          <div class="stat"><div class="label">已接入接口</div><div class="value" id="statEndpoints">--</div><div class="foot">全部可在页面调用</div></div>
+          <div class="stat"><div class="label">问答模式</div><div class="value">4</div><div class="foot">基础 / 高级 / 流式 / RAG2</div></div>
+        </div>
+        <div class="grid g3" id="featureGrid"></div>
+      </section>
+      <section class="view" id="view-flower">
+        <div class="section-head"><h2>拍照识花 <span class="gradient-text">视觉理解</span></h2><p>视觉大模型 · 图片压缩后调用 · MD5 结果缓存 · 权限错误秒级提示</p></div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>上传图片</h3><div class="desc">JPG / PNG / WEBP，最大 10MB，可附加自然语言问题。</div>
+            <div class="drop" id="flowerDrop" style="margin-top:16px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽图片到这里</div><div class="s" id="flowerFileName">尚未选择文件</div>
+              <input type="file" id="flowerFile" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <img id="flowerPreview" class="preview" alt="预览" hidden>
+            <div class="field-group" style="margin-top:16px"><label class="field">附加问题（可选）</label><textarea class="txt" id="flowerQuestion" placeholder="例如：这花适合室内养吗？有什么寓意？"></textarea></div>
+            <button class="btn ghost sm" id="flowerVoiceBtn" style="margin-bottom:10px">🎤 语音输入问题</button>
+            <button class="btn" id="flowerBtn" style="width:100%">开始识别</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /flower/upload</span></div>
+          </div>
+          <div class="card">
+            <h3>识别结果</h3><div class="desc">模型输出与耗时统计，失败时给出可操作的提示。</div>
+            <div class="result-box placeholder" id="flowerResult" style="margin-top:16px">结果将在这里显示</div>
+            <div class="flow-steps" id="flowerSteps">
+              <span class="step" data-step="upload">① 上传校验</span>
+              <span class="step" data-step="compress">② 图片压缩</span>
+              <span class="step" data-step="ai">③ 模型识别</span>
+              <span class="step" data-step="cache">④ 结果缓存</span>
+            </div>
+            <div class="meta-row"><span id="flowerCost">耗时：--</span><span id="flowerCacheTag" class="badge">等待调用</span></div>
+            <details class="raw"><summary>查看原始响应 JSON</summary><pre id="flowerRaw">{}</pre></details>
+            <div class="btn-row">
+              <button class="btn ghost sm" id="cacheBtn">刷新缓存</button>
+              <button class="btn ghost sm" id="clearCacheBtn">清除缓存</button>
+              <button class="btn ghost sm" id="healthBtn">健康检查</button>
+              <button class="btn ghost sm" id="flowerSpeakBtn">🔊 朗读结果</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-recognition">
+        <div class="section-head"><h2>拍照识别 <span class="gradient-text">多领域 · 多分支</span></h2><p>在识花基础上扩展：花卉植物 / 动物 / 物品三大领域，覆盖品种、养护、病害、宠物健康、食物热量、药品、电子、服饰等 30 个细化分支。</p></div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>选择领域与细化分支</h3><div class="desc">提示词由服务端按分支注入，结果以结构化 JSON 优先展示，同时保留模型原始输出。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">识别领域</label><select class="txt" id="recDomain"></select></div>
+            <div class="field-group" style="margin-top:12px"><label class="field">细化分支</label><select class="txt" id="recBranch"></select></div>
+            <div class="field-group" style="margin-top:12px"><label class="field">附加问题（可选）</label><textarea class="txt" id="recQuestion" placeholder="例如：它适合新手养吗？有什么注意事项？"></textarea></div>
+            <div class="drop" id="recDrop" style="margin-top:16px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽图片到这里</div><div class="s" id="recFileName">尚未选择文件</div>
+              <input type="file" id="recFile" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <img id="recPreview" class="preview" alt="预览" hidden>
+            <button class="btn" id="recBtn" style="width:100%;margin-top:12px">开始识别</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /recognition/{domain}/{branch}</span><span class="ep"><span class="method">GET</span> /recognition/catalog</span></div>
+          </div>
+          <div class="card">
+            <h3>识别结果</h3><div class="desc">结构化字段与领域/分支标签，缓存命中时直接复用结果。</div>
+            <div class="result-box placeholder" id="recResult" style="margin-top:16px">结果将在这里显示</div>
+            <div class="meta-row"><span id="recCost">耗时：--</span><span id="recCacheTag" class="badge">等待调用</span></div>
+            <details class="raw"><summary>查看原始响应 JSON</summary><pre id="recRaw">{}</pre></details>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-path">
+        <div class="section-head"><h2>本地路径识花 <span class="gradient-text">服务端文件</span></h2><p>直接让服务端读取一张已存在的图片并识别。</p></div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>图片路径</h3><div class="desc">路径由服务端进程解析，请输入服务端可见的绝对路径。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">图片绝对路径</label><input class="txt" id="pathInput" placeholder="/path/to/rose.jpg"></div>
+            <div class="field-group"><label class="field">附加问题（可选）</label><input class="txt" id="pathQuestion" placeholder="例如：这是什么品种？"></div>
+            <button class="btn cyan" id="pathBtn" style="width:100%">识别这张图片</button>
+            <div class="ep-row"><span class="ep"><span class="method">GET</span> /flower/recognize</span></div>
+          </div>
+          <div class="card">
+            <h3>识别结果</h3>
+            <div class="result-box placeholder" id="pathResult" style="margin-top:16px">结果将在这里显示</div>
+            <div class="meta-row"><span id="pathCost">耗时：--</span><span class="badge">限流 20 次/分钟</span></div>
+            <details class="raw"><summary>查看原始响应 JSON</summary><pre id="pathRaw">{}</pre></details>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-rag">
+        <div class="rag-wrap">
+          <div class="chat-head">
+            <div><div class="section-head" style="margin:0"><h2 style="font-size:18px">知识库问答 <span class="gradient-text">RAG</span></h2></div></div>
+            <div class="segment">
+              <label><input type="radio" name="ragMode" value="basic"><span>基础问答</span></label>
+              <label><input type="radio" name="ragMode" value="advanced" checked><span>高级 · 非流式</span></label>
+              <label><input type="radio" name="ragMode" value="stream"><span>高级 · 流式</span></label>
+              <label><input type="radio" name="ragMode" value="v2"><span>RAG 2.0 · 混合检索</span></label>
+            </div>
+            <div class="spacer"></div>
+            <input class="txt" id="ragOrgan" value="default" placeholder="机构 ID（留空则全库）" style="width:170px">
+            <span class="badge" id="historyBadge">0 轮历史</span>
+            <button class="btn ghost sm" id="clearChatBtn">清空记忆</button>
+          </div>
+          <div class="chat" id="chatBox">
+            <div class="msg ai"><div class="ava">AI</div><div class="bubble">你好，我是知识库助手。支持基础问答、高级问答与流式溯源，切换上方模式即可体验后端的三套问答链路。</div></div>
+          </div>
+          <div class="composer">
+            <textarea class="txt" id="ragInput" placeholder="输入你的问题，Enter 发送，Shift+Enter 换行…"></textarea>
+            <button class="btn" id="ragSendBtn">发送</button>
+          </div>
+          <div class="meta-row">
+            <span id="ragEndpoint" class="ep"><span class="method">POST</span> /rag/advanced/ask</span>
+            <span class="muted">高级模式返回答案 + 引用文档；流式模式首帧即回传引用</span>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-agent">
+        <div class="section-head"><h2>AI Agent <span class="gradient-text">工具调用</span></h2><p>模型自主判断并调用工具（识花 / 知识库 / 文档检索 / 系统状态），全过程可解释——展开每条助手消息下的工具轨迹即可查看。</p></div>
+        <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);align-items:start">
+          <div class="card" style="padding:18px">
+            <div class="chat-head">
+              <div><span class="agent-tag">◈ 自主决策</span></div>
+              <div class="spacer"></div>
+              <span class="badge" id="agentBadge">0 轮历史</span>
+              <button class="btn ghost sm" id="agentClearBtn">清空会话</button>
+            </div>
+            <div class="chat" id="agentChat">
+              <div class="msg ai"><div class="ava">AI</div><div class="bubble">你好，我是 AI Agent。我可以自己决定调用工具来帮你：<br>• 「帮我看看 D:/photos/ rose.jpg 是什么花」→ 调识花工具<br>• 「知识库里关于报销的规定是什么」→ 调知识库问答<br>• 「现在服务正常吗、用的什么模型」→ 调系统状态<br>试着问一句吧，展开助手消息下方的工具轨迹能看到我的思考过程。</div></div>
+            </div>
+            <div class="composer">
+              <textarea class="txt" id="agentInput" placeholder="用自然语言提问，Agent 会自动选择工具…（Enter 发送）"></textarea>
+              <div class="btn-row" style="margin-top:8px;align-items:center;gap:8px"><span class="desc" style="white-space:nowrap">会话 ID</span><input class="txt" id="agentSession" placeholder="留空=单次会话；填写后由服务端记忆" style="flex:1"><button class="btn ghost sm" id="agentLoadSessionBtn">加载</button></div>
+              <button class="btn" id="agentSendBtn" style="margin-top:8px">发送</button>
+            </div>
+            <div class="meta-row">
+              <span class="ep"><span class="method">POST</span> /agent/chat</span>
+              <span class="muted">答案 + 工具调用轨迹可解释</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div class="card">
+              <h3>可用工具</h3>
+              <div class="desc">模型可自主调用以下能力，无需你手动切换功能。</div>
+              <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px">
+                <div class="feature" style="cursor:default"><div class="ic">🌸</div><h4>recognizeFlower</h4><p>识别本地图片中的花卉品种</p></div>
+                <div class="feature" style="cursor:default"><div class="ic">📚</div><h4>searchKnowledgeBase</h4><p>知识库问答（支持机构隔离）</p></div>
+                <div class="feature" style="cursor:default"><div class="ic">📄</div><h4>retrieveDocuments</h4><p>检索原始文档片段与来源</p></div>
+                <div class="feature" style="cursor:default"><div class="ic">⚙️</div><h4>getSystemStatus</h4><p>查询模型/熔断/缓存运行状态</p></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>工作原理</h3>
+              <div class="flow-steps" style="flex-direction:column;align-items:flex-start">
+                <div class="step on">① 用户提问 + 历史对话</div>
+                <div class="step">② 模型判断是否需要工具</div>
+                <div class="step">③ 执行工具 → 结果回灌模型</div>
+                <div class="step">④ 生成答案 + 返回轨迹</div>
+              </div>
+              <div class="hint" style="margin-top:12px">无需 Rerank 或视觉模型也可运行；切换供应商后 Agent 自动适配。</div>
+              <div class="ep-row"><span class="ep"><span class="method">GET</span> /agent/status</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-docs">
+        <div class="section-head"><h2>文档管理 <span class="gradient-text">知识入库</span></h2><p>支持 PDF / Word / TXT / MD / HTML，自动切片后写入 Qdrant 并打上机构标签。</p></div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>上传并入库</h3><div class="desc">文档按机构隔离，入库后即可在问答中被检索到。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">机构 ID</label><input class="txt" id="docOrgan" value="default"></div>
+            <div class="field-group"><label class="field">资料分类</label><input class="txt" id="docCategory" value="通用" placeholder="如：养护手册 / 制度流程 / 产品资料"></div>
+            <div class="drop" id="docDrop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽文档到这里</div><div class="s" id="docFileName">尚未选择文件</div>
+              <input type="file" id="docFile" accept=".pdf,.doc,.docx,.txt,.md,.html,.htm" hidden>
+            </div>
+            <button class="btn cyan" id="docUploadBtn" style="width:100%;margin-top:16px">上传并入库</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /rag/advanced/ingest</span></div>
+            <div class="meta-row"><span id="docStatus">等待上传</span></div>
+          </div>
+          <div class="card">
+            <h3>按机构清除文档</h3><div class="desc">删除指定机构下已入库的全部向量，操作不可撤销。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">要清除的机构 ID</label><input class="txt" id="delOrgan" value="default"></div>
+            <button class="btn danger" id="docDeleteBtn" style="width:100%">清除该机构知识库</button>
+            <div class="ep-row"><span class="ep"><span class="method">DELETE</span> /rag/advanced/documents</span></div>
+            <div class="meta-row"><span id="delStatus">等待操作</span></div>
+            <div class="hint" style="margin-top:18px">机构 ID 只允许字母、数字、下划线与短横线，长度 1-64，后端会做严格校验后再拼装向量库过滤表达式。</div>
+          </div>
+          <div class="card">
+            <h3>RAG 2.0 父子切片入库 <span class="badge">NEW</span></h3><div class="desc">一次生成两级切片：子切片（约300字）精准命中、父切片（约1200字）命中后取全文喂模型，答案不丢上下文。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">机构 ID</label><input class="txt" id="rag2Organ" value="default"></div>
+            <div class="field-group"><label class="field">资料分类</label><input class="txt" id="rag2Category" value="通用" placeholder="如：养护手册 / 制度流程 / 产品资料"></div>
+            <div class="drop" id="rag2Drop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽文档（父子切片）</div><div class="s" id="rag2FileName">尚未选择文件</div>
+              <input type="file" id="rag2File" accept=".pdf,.doc,.docx,.txt,.md,.html,.htm" hidden>
+            </div>
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn" id="rag2IngestBtn">父子切片入库</button>
+              <button class="btn ghost" id="rag2ReindexBtn">重建 BM25 索引</button>
+            </div>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /rag/v2/ingest</span><span class="ep"><span class="method">POST</span> /rag/v2/reindex</span></div>
+            <div class="meta-row"><span id="rag2DocStatus">等待操作</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-auth">
+        <div class="section-head"><h2>登录鉴权 <span class="gradient-text">Spring Security</span></h2><p>默认所有接口放行、零侵入升级；显式开启后白名单外接口要求 Bearer Token。登录态与 Token 在此可视化验证。</p></div>
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <h3>当前鉴权模式</h3><div class="desc">实时读取 /api/auth/status，刷新即可看到服务端配置是否生效。</div>
+            <div style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <span class="mode-badge permissive" id="authModeBadge">检测中</span>
+              <span id="authModeHint" style="font-size:11px;color:var(--muted)"></span>
+            </div>
+            <div class="stat" style="margin-top:14px"><div class="label">当前用户</div><div class="value" style="font-size:17px" id="authUsername">未登录</div></div>
+            <div class="btn-row" style="margin-top:14px"><button class="btn ghost sm" id="authStatusBtn">刷新状态</button></div>
+          </div>
+          <div class="card">
+            <h3>登录 / 退出</h3><div class="desc">默认账号 admin / admin123；用 SECURITY_USER、SECURITY_PASSWORD 环境变量覆盖。</div>
+            <div class="field-group" style="margin-top:14px">
+              <label class="field">用户名</label><input class="txt" id="authUser" value="admin" autocomplete="username">
+              <label class="field" style="margin-top:10px">密码</label><input class="txt" id="authPass" type="password" value="admin123" autocomplete="current-password">
+            </div>
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn" id="authLoginBtn">登录并签发 Token</button>
+              <button class="btn ghost" id="authLogoutBtn">退出登录</button>
+            </div>
+            <div class="meta-row" style="margin-top:10px"><span id="authResult">等待操作</span></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div><h3>当前 Token <span class="badge">本地保存</span></h3><div class="desc">登录后自动注入所有请求的 Authorization 头；仅存浏览器 localStorage，不上传第三方。</div></div>
+            <button class="btn ghost sm" id="authCopyBtn">复制 Token</button>
+          </div>
+          <div class="token-box" id="authToken" style="margin-top:14px">尚未登录</div>
+          <div class="desc" style="margin-top:10px">可用“刷新状态”验证：Token 有效时“当前用户”显示登录名；退出后 Token 立即失效。</div>
+        </div>
+        <div class="card">
+          <h3>鉴权接口</h3><div class="desc">四个接口均可直接验证；状态接口在强制鉴权模式下依然公开。</div>
+          <div class="ep-row" style="margin-top:14px">
+            <span class="ep"><span class="method">POST</span> /api/auth/login</span>
+            <span class="ep"><span class="method">GET</span> /api/auth/me</span>
+            <span class="ep"><span class="method">POST</span> /api/auth/logout</span>
+            <span class="ep"><span class="method">GET</span> /api/auth/status</span>
+          </div>
+          <div class="desc" style="margin-top:12px">开启方式：设置环境变量 <b>SECURITY_ENABLED=true</b> 后重启服务。白名单包含 /api/auth/login、/api/auth/status、/actuator/health 与静态页面；也可用 SECURITY_USER / SECURITY_PASSWORD / SECURITY_JWT_SECRET / SECURITY_TOKEN_HOURS 覆盖账号与令牌参数。</div>
+        </div>
+      </section>
+
+      <section class="view" id="view-system">
+        <div class="section-head"><h2>系统状态 <span class="gradient-text">可观测</span></h2><p>健康检查、缓存治理与全部后端接口清单。</p></div>
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="status-hero">
+              <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg></div>
+              <div><div class="status-name" id="sysHealthName">检测中</div><div class="status-meta" id="sysHealthMeta">/flower/health · 等待响应</div></div>
+            </div>
+            <button class="btn ghost sm" id="sysHealthBtn" style="margin-top:16px">重新检测</button>
+          </div>
+          <div class="card">
+            <h3>识别结果缓存</h3><div class="desc">进程内 ConcurrentHashMap，TTL 10 分钟，定时清理。</div>
+            <div class="stat" style="margin-top:14px"><div class="label">当前缓存条目</div><div class="value" id="sysCache">--</div></div>
+            <div class="btn-row"><button class="btn ghost sm" id="sysCacheBtn">刷新</button><button class="btn ghost sm" id="sysClearBtn">清空</button></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div><h3>组件健康详情 <span class="badge">Actuator</span></h3><div class="desc">来自 /actuator/health 的实时健康指示灯，非向量功能在 Qdrant 离线时仍保持 UP。</div></div>
+            <button class="btn ghost sm" id="hcRefreshBtn">刷新</button>
+          </div>
+          <div id="healthComponents" style="margin-top:14px"><div class="desc">加载中…</div></div>
+        </div>
+        <div class="card">
+          <h3>接口清单</h3><div class="desc">每个接口都已在上面的面板中提供可视化调用入口。</div>
+          <table style="margin-top:14px">
+            <thead><tr><th>方法</th><th>路径</th><th>用途</th><th>操作</th></tr></thead>
+            <tbody id="endpointTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="view" id="view-product">
+        <div class="section-head"><h2>用量洞察 <span class="gradient-text">产品化</span></h2><p>调用分布与成本趋势可视化，Agent 会话历史集中管理。图表由真实接口数据渲染，无外部图表依赖。</p></div>
+        <div class="grid g3" style="margin-bottom:18px">
+          <div class="stat"><div class="label">今日请求</div><div class="value" id="prRequests">--</div><div class="foot" id="prBudget">预算 --</div></div>
+          <div class="stat"><div class="label">估算 token</div><div class="value" id="prTokens">--</div><div class="foot">字符启发式估算</div></div>
+          <div class="stat"><div class="label">Agent 会话</div><div class="value" id="prSessions">--</div><div class="foot" id="prSessionsHint">服务端记忆</div></div>
+        </div>
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between"><h3>调用类型分布 <span class="badge">今日</span></h3><button class="btn ghost sm" id="prRefreshBtn">刷新</button></div>
+            <div id="prUsageBars" style="margin-top:18px"><div class="desc">加载中…</div></div>
+          </div>
+          <div class="card">
+            <h3>Agent 会话记忆</h3><div class="desc">会话存服务端存储层；配置 STORE_TYPE=h2 可跨重启保留。</div>
+            <div id="prSessionList" style="margin-top:14px"><div class="desc">加载中…</div></div>
+            <div class="btn-row" style="margin-top:12px"><button class="btn ghost sm" id="prSessionsBtn">刷新会话</button><button class="btn ghost sm" id="prSpeechBtn">语音能力状态</button></div>
+            <div class="meta-row" style="margin-top:10px"><span id="prSpeechInfo">-</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>花卉百科卡片</h3><div class="desc">输入花名调用结构化输出接口，返回学名/科属/毒性/养护建议等字段（消耗一次文本模型调用）。</div>
+          <div class="btn-row" style="margin-top:14px">
+            <input class="txt" id="prProfileName" placeholder="花名，如：月季" style="max-width:220px">
+            <button class="btn" id="prProfileBtn">生成百科卡片</button>
+          </div>
+          <div id="prProfileResult" style="margin-top:14px"><div class="desc">等待生成</div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-engineering">
+        <div class="section-head"><h2>工程化 <span class="gradient-text">可观测 · 稳定 · 省钱</span></h2><p>链路追踪、应用侧额度预算、缓存命中、运行指标与接口目录——后端工程能力在此一屏可见。</p></div>
+
+        <div class="grid g3" style="margin-bottom:18px">
+          <div class="stat"><div class="label">今日调用次数</div><div class="value" id="engRequests">--</div><div class="foot" id="engBudget">预算 -- 次</div></div>
+          <div class="stat"><div class="label">估算 token</div><div class="value" id="engTokens">--</div><div class="foot">字符启发式估算</div></div>
+          <div class="stat"><div class="label">答案缓存命中率</div><div class="value" id="engHitRate">--</div><div class="foot" id="engCacheSize">缓存 -- 条</div></div>
+        </div>
+
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <h3>额度进度 <span class="badge" id="engWarnBadge">应用侧估算</span></h3>
+            <div class="desc">达到预算 70% 变橙、超限变红。注意：这是应用自计数，读不到百炼真实余额。</div>
+            <div style="margin-top:16px;height:14px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden">
+              <div id="engProgressBar" style="height:100%;width:0%;border-radius:8px;background:var(--a1);transition:width .5s ease"></div>
+            </div>
+            <div class="meta-row" style="margin-top:10px"><span id="engPercent">0%</span><span id="engExceed">未超限</span></div>
+            <div class="btn-row" style="margin-top:14px"><button class="btn ghost sm" id="engUsageBtn">刷新额度</button><button class="btn ghost sm" id="engResetBtn">重置今日</button></div>
+          </div>
+          <div class="card">
+            <h3>链路追踪 traceId</h3><div class="desc">每次请求都有唯一链路 id，日志与响应体都带它，便于排障。</div>
+            <div class="field-group" style="margin-top:16px"><label class="field">最近一次响应 traceId</label><input class="txt" id="engTrace" value="-" readonly></div>
+            <div class="desc" style="margin-top:12px">调用任意接口后，该值自动回填；也可用它 grep 服务端日志串起整条链路。</div>
+            <button class="btn ghost sm" id="engHealthBtn" style="margin-top:14px">触发一次带链路的健康检查</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div><h3>运行指标 <span class="badge">Actuator Metrics</span></h3><div class="desc">来自 Micrometer：熔断状态、连续失败、今日调用量等。</div></div>
+            <button class="btn ghost sm" id="engMetricsBtn">刷新指标</button>
+          </div>
+          <div id="engMetrics" style="margin-top:14px"><div class="desc">加载中…</div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div><h3>API 文档 <span class="badge">Swagger UI</span></h3><div class="desc">内嵌 Swagger UI，可查看全部接口说明并直接在线调试。</div></div>
+            <a class="btn ghost sm" id="swaggerOpenLink" data-path="/swagger-ui.html" href="#" target="_blank" rel="noreferrer" style="text-decoration:none">新窗口打开</a>
+          </div>
+          <div id="engApiDocs" style="margin-top:14px">
+            <iframe id="engSwaggerFrame" title="Swagger UI" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-quality">
+        <div class="section-head"><h2>反馈与评测 <span class="gradient-text">准确度</span></h2><p>查看用户对回答的点赞/点踩反馈，并运行评测集量化检索命中率、答案相关性、忠实度与耗时。</p></div>
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="stat"><div class="label">反馈总数</div><div class="value" id="qTotal">--</div><div class="foot">点赞 + 点踩</div></div>
+          <div class="stat"><div class="label">好评率</div><div class="value" id="qUpRate">--</div><div class="foot" id="qUpDown">好评 -- / 差评 --</div></div>
+          <div class="stat"><div class="label">最近评测命中率</div><div class="value" id="qHitRate">--</div><div class="foot" id="qEvalMeta">尚未运行</div></div>
+          <div class="stat"><div class="label">最近评测平均耗时</div><div class="value" id="qLatency">--</div><div class="foot" id="qFaith">忠实度 --</div></div>
+        </div>
+        <div class="grid g2" style="margin-bottom:18px">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <div><h3>用户反馈</h3><div class="desc">来自工作台回答下方的“有用 / 不太准”按钮。</div></div>
+              <button class="btn ghost sm" id="qFeedbackBtn">刷新反馈</button>
+            </div>
+            <div id="qFeedbackList" style="margin-top:14px"><div class="desc">加载中…</div></div>
+          </div>
+          <div class="card">
+            <h3>运行质量评测</h3>
+            <div class="desc">用内置评测集（默认 20 题，可截取前 N 题）运行真实问答链路；每题会调用一次模型，注意额度。</div>
+            <div class="field-group" style="margin-top:14px"><label class="field">问答模式</label>
+              <select class="txt" id="qEvalMode"><option value="rag2">RAG 2.0 仔细查资料（推荐）</option><option value="advanced">查资料回答</option></select></div>
+            <div class="field-group"><label class="field">知识库范围 organId（可选）</label><input class="txt" id="qEvalOrgan" placeholder="留空表示全部"></div>
+            <div class="field-group"><label class="field">评测题数上限</label><input class="txt" id="qEvalLimit" type="number" min="1" max="20" value="3"></div>
+            <div class="btn-row" style="margin-top:12px">
+              <button class="btn" id="qEvalRunBtn">开始评测</button>
+              <button class="btn ghost" id="qEvalLatestBtn">查看最近报告</button>
+              <button class="btn ghost" id="qEvalFromFeedbackBtn">用差评题评测</button>
+            </div>
+            <div class="meta-row" style="margin-top:10px"><span id="qEvalStatus">尚未运行</span></div>
+            <div id="qEvalReport" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-multimodal">
+        <div class="section-head"><h2>多模态 <span class="gradient-text">看得懂 · 听得见</span></h2><p>识花 × 知识库联动 · 通用图片问答 · 多图病害诊断 · 扫描件 OCR 入库 · 语音输入播报</p></div>
+
+        <div class="grid g2">
+          <div class="card">
+            <h3>① 识花 × 知识库联动 <span class="badge">POST</span></h3>
+            <div class="desc">识别花名后自动检索知识库，一次给出「这是什么 + 怎么养 + 有无毒性」及引用来源。</div>
+            <div class="drop" id="mmRagDrop" style="margin-top:14px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽图片到这里</div><div class="s" id="mmRagFileName">尚未选择文件</div>
+              <input type="file" id="mmRagFile" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="field-group" style="margin-top:12px"><label class="field">机构 ID（知识库隔离，可选）</label><input class="txt" id="mmRagOrgan" placeholder="例如：org1"></div>
+            <div class="field-group"><label class="field">补充问题（可选）</label><input class="txt" id="mmRagExtra" placeholder="例如：适合阳台养吗？"></div>
+            <button class="btn" id="mmRagBtn" style="width:100%">🌸 识别并查询知识库</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /multimodal/flower-rag</span></div>
+          </div>
+          <div class="card">
+            <h3>联动结果</h3><div class="desc">分阶段展示识花与知识库检索的耗时，引用来源可展开查看。</div>
+            <div class="result-box placeholder" id="mmRagResult" style="margin-top:14px">结果将在这里显示</div>
+            <div class="meta-row"><span id="mmRagMeta">耗时：--</span><span id="mmRagHit" class="badge">等待调用</span></div>
+            <div id="mmRagStages" style="margin-top:12px"></div>
+            <details class="raw"><summary>查看引用与原始响应</summary><pre id="mmRagRaw">{}</pre></details>
+            <button class="btn ghost sm" id="mmRagSpeak">🔊 朗读结果</button>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:18px">
+          <div class="card">
+            <h3>② 通用图片问答 / 多图诊断 <span class="badge">POST</span></h3>
+            <div class="desc">上传 1 张做问答，多张做对比诊断；场景模板可在下方切换。</div>
+            <div class="drop" id="mmChatDrop" style="margin-top:14px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽图片（可多选，最多 6 张）</div><div class="s" id="mmChatFileNames">尚未选择文件</div>
+              <input type="file" id="mmChatFiles" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            </div>
+            <div class="field-group" style="margin-top:12px"><label class="field">场景模板</label>
+              <select class="txt" id="mmScene"><option value="FLOWER">识花</option><option value="DISEASE">叶片病害诊断</option><option value="GENERAL" selected>通用图片问答</option></select>
+            </div>
+            <div class="field-group"><label class="field">问题</label><input class="txt" id="mmQuestion" placeholder="例如：这两片叶子有什么区别？"></div>
+            <button class="btn cyan" id="mmChatBtn" style="width:100%">🖼️ 开始分析</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /multimodal/image-chat</span><span class="ep"><span class="method">POST</span> /multimodal/diagnose</span></div>
+          </div>
+          <div class="card">
+            <h3>分析结果</h3><div class="desc">多图提交会随图片数增加视觉调用成本，结果中已标注。</div>
+            <div class="result-box placeholder" id="mmChatResult" style="margin-top:14px">结果将在这里显示</div>
+            <div class="meta-row"><span id="mmChatMeta">耗时：--</span><span id="mmChatScene" class="badge">--</span></div>
+            <details class="raw"><summary>查看 systemPrompt 与轨迹</summary><pre id="mmChatRaw">{}</pre></details>
+            <button class="btn ghost sm" id="mmChatSpeak">🔊 朗读结果</button>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:18px">
+          <div class="card">
+            <h3>③ 扫描件 OCR 入库 <span class="badge">POST</span></h3>
+            <div class="desc">图片型 PDF（文本层为空）自动逐页渲染并调用视觉模型 OCR，识别出的文字切片后入库，无需新增依赖。</div>
+            <div class="drop" id="mmOcrDrop" style="margin-top:14px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <div class="t">点击或拖拽扫描件 PDF</div><div class="s" id="mmOcrFileName">尚未选择文件</div>
+              <input type="file" id="mmOcrFile" accept="application/pdf" hidden>
+            </div>
+            <div class="field-group" style="margin-top:12px"><label class="field">机构 ID（必填）</label><input class="txt" id="mmOcrOrgan" placeholder="例如：org1"></div>
+            <button class="btn" id="mmOcrBtn" style="width:100%">📄 OCR 识别并入库</button>
+            <div class="ep-row"><span class="ep"><span class="method">POST</span> /rag/advanced/ingest</span></div>
+          </div>
+          <div class="card">
+            <h3>④ 场景模板与语音说明</h3>
+            <div class="desc">后端场景模板（systemPrompt 由服务端按场景注入）：</div>
+            <div id="mmScenes" style="margin-top:12px"><div class="desc">加载中…</div></div>
+            <div class="desc" style="margin-top:16px">🎤 语音输入使用浏览器 Web Speech API（Chrome/Edge 支持），音频不上传、零模型成本；🔊 朗读使用浏览器 Speech Synthesis。</div>
+            <div class="btn-row" style="margin-top:12px"><button class="btn ghost sm" id="mmLoadScenes">刷新场景模板</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='pimode_api_base';
+let apiBase=localStorage.getItem(KEY)||'http://localhost:8080';
+let flowerFile=null, docFile=null, chatHistory=[], recFile=null, recCatalog=[];
+const MAX_HISTORY=10;
+const $=id=>document.getElementById(id);
+const ENDPOINTS=[
+  ['POST','/flower/upload','上传图片识别花卉','flower'],
+  ['GET','/recognition/catalog','识别领域与细化分支目录','recognition'],
+  ['POST','/recognition/{domain}/{branch}','多领域拍照识别（花/动物/物品）','recognition'],
+  ['GET','/flower/recognize','按服务端路径识别','path'],
+  ['GET','/flower/cache/stats','查询识别缓存数量','flower'],
+  ['DELETE','/flower/cache/clear','清空识别缓存','flower'],
+  ['GET','/flower/health','服务健康检查','system'],
+  ['POST','/rag/ask','基础 RAG 问答','rag'],
+  ['POST','/rag/advanced/ask','高级 RAG 问答（含引用）','rag'],
+  ['POST','/rag/advanced/ask/stream','流式 RAG 问答（SSE）','rag'],
+  ['POST','/rag/v2/ask','RAG 2.0 混合检索问答','rag'],
+  ['POST','/rag/v2/ingest','父子切片入库','docs'],
+  ['POST','/rag/v2/reindex','重建 BM25 索引','docs'],
+  ['POST','/agent/chat','AI Agent 对话（工具调用）','agent'],
+  ['POST','/agent/chat/stream','AI Agent 流式对话（SSE）','agent'],
+  ['GET','/agent/status','Agent 能力状态','agent'],
+  ['POST','/multimodal/flower-rag','识花联动知识库','multimodal'],
+  ['POST','/multimodal/image-chat','通用图片问答','multimodal'],
+  ['POST','/multimodal/diagnose','多图对比/病害诊断','multimodal'],
+  ['GET','/multimodal/scenes','视觉场景模板清单','multimodal'],
+  ['POST','/rag/advanced/ingest','文档解析并入库','docs'],
+  ['DELETE','/rag/advanced/documents','按机构删除知识库文档','docs'],
+  ['POST','/api/auth/login','登录并签发 Bearer Token','auth'],
+  ['GET','/api/auth/me','当前登录用户','auth'],
+  ['POST','/api/auth/logout','退出登录并使 Token 失效','auth'],
+  ['GET','/api/auth/status','鉴权模式与登录态','auth'],
+  ['GET','/feedback/stats','回答反馈统计','quality'],
+  ['GET','/feedback/list','回答反馈明细','quality'],
+  ['POST','/eval/run','运行质量评测（命中率/相关性/忠实度）','quality'],
+  ['GET','/eval/latest','最近一次评测报告','quality']
+];
+const FEATURES=[
+  ['拍照识花','视觉模型 + 图片压缩 + 结果缓存','flower'],
+  ['拍照识别（多领域）','动物 / 物品 / 植物三大领域，30 个细化分支','recognition'],
+  ['本地路径识花','服务端路径直读，GET 方式调用','path'],
+  ['基础 RAG 问答','QuestionAnswerAdvisor，Top5 检索','rag'],
+  ['高级 RAG 问答','Rerank 精排 + 答案引用分离','rag'],
+  ['RAG 2.0 混合检索','向量+BM25 双路召回 + RRF 融合 + 父子切片','rag'],
+  ['流式问答','SSE 逐字输出，首帧回传引用','rag'],
+  ['AI Agent 工具调用','模型自主调用工具，全过程轨迹可解释','agent'],
+  ['识花 × 知识库联动','一次给出品种 + 养护 + 毒性 + 引用','multimodal'],
+  ['多图病害诊断','多图对比 + 场景模板，成本随图数增加','multimodal'],
+  ['扫描件 OCR 入库','视觉模型识别图片型 PDF，无需新增依赖','multimodal'],
+  ['知识库治理','文档入库、切片、按机构删除','docs'],
+  ['反馈与评测','用户反馈统计 + 评测集命中率/相关性/忠实度','quality']
+];
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function inlineFmt(s){
+  return s.replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+}
+function md(text){
+  if(!text)return '';
+  const blocks=[];
+  let src=String(text).replace(/\r\n/g,'\n');
+  src=src.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g,(m,code)=>{
+    blocks.push('<pre class="code"><code>'+esc(code.replace(/\n$/,''))+'</code></pre>');
+    return '\u0000'+(blocks.length-1)+'\u0000';
+  });
+  const lines=src.split('\n');
+  let html='',listOpen=false,para=[];
+  const flushPara=()=>{if(para.length){html+='<p>'+para.map(x=>inlineFmt(esc(x))).join('<br>')+'</p>';para=[]}};
+  const closeList=()=>{if(listOpen){html+='</ul>';listOpen=false}};
+  for(const line of lines){
+    const cm=line.match(/^\u0000(\d+)\u0000$/);
+    if(cm){flushPara();closeList();html+=blocks[Number(cm[1])];continue}
+    const h=line.match(/^(#{1,3})\s+(.*)$/);
+    if(h){flushPara();closeList();const lvl=Math.min(3,h[1].length)+1;html+='<h'+lvl+'>'+inlineFmt(esc(h[2]))+'</h'+lvl+'>';continue}
+    const ul=line.match(/^\s*[-*]\s+(.*)$/);
+    if(ul){flushPara();if(!listOpen){html+='<ul>';listOpen=true}html+='<li>'+inlineFmt(esc(ul[1]))+'</li>';continue}
+    const ol=line.match(/^\s*\d+[.、)]\s+(.*)$/);
+    if(ol){flushPara();if(!listOpen){html+='<ul>';listOpen=true}html+='<li>'+inlineFmt(esc(ol[1]))+'</li>';continue}
+    if(!line.trim()){flushPara();closeList();continue}
+    closeList();para.push(line);
+  }
+  flushPara();closeList();
+  return html;
+}
+function toast(msg,type='ok'){const t=$('toast');t.textContent=msg;t.className='toast show '+(type==='err'?'err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2800)}
+async function rawCall(path,options={}){
+  const res=await fetch(apiBase+path,options);
+  let json;try{json=await res.json()}catch(e){throw new Error('响应不是 JSON，HTTP '+res.status)}
+  if(!res.ok||json.code!==200)throw new Error(json.message||('HTTP '+res.status));
+  return json;
+}
+async function call(path,options={}){return (await rawCall(path,options)).data}
+function busy(btn,flag,text){btn.disabled=flag;if(text)btn.textContent=flag?'处理中…':text}
+function navigate(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));
+  const titles={overview:['总览','一屏掌握所有 AI 能力'],flower:['拍照识花','视觉识别与缓存治理'],recognition:['拍照识别','花卉植物 · 动物 · 物品 多领域细化分支'],path:['路径识花','服务端本地图片识别'],rag:['知识库问答','三种模式，答案与引用分离'],agent:['AI Agent','模型自主调用工具，全过程可解释'],multimodal:['多模态','识花联动知识库 · 图片问答 · 病害诊断 · OCR'],docs:['文档管理','知识入库与机构隔离'],auth:['登录鉴权','Spring Security · 默认放行与强制鉴权'],system:['系统状态','健康检查与接口清单'],engineering:['工程化','链路追踪、额度预算与运行指标'],product:['用量洞察','用量图表、会话记忆与百科卡片'],quality:['反馈与评测','用户反馈统计与评测集准确度指标']};
+  const t=titles[view]||titles.overview;$('pageTitle').textContent=t[0];$('pageSub').textContent=t[1];
+  history.replaceState(null,'','#'+view);
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>navigate(n.dataset.view)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
+$('endpointTable').innerHTML=ENDPOINTS.map(e=>`<tr><td><span class="ep"><span class="method">${e[0]}</span></span></td><td><b>${e[1]}</b></td><td>${e[2]}</td><td><button class="btn ghost sm" data-goto="${e[3]}">前往</button></td></tr>`).join('');
+document.querySelectorAll('#endpointTable [data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
+$('featureGrid').innerHTML=FEATURES.map(f=>`<div class="feature" data-goto="${f[2]}"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v8m-4-4h8"/></svg></div><h4>${f[0]}</h4><p>${f[1]}</p><div class="ep-row"><span class="ep">点击前往 →</span></div></div>`).join('');
+document.querySelectorAll('#featureGrid [data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
+$('apiBase').value=apiBase;$('sideBase').textContent=apiBase.replace(/^https?:\/\//,'');
+function syncServerLinks(){
+  const base=apiBase.replace(/\/$/,'');
+  document.querySelectorAll('a[data-path]').forEach(a=>{a.href=base+a.dataset.path});
+  const f=$('engSwaggerFrame');if(f)f.src=base+'/swagger-ui/index.html';
+}
+syncServerLinks();
+$('apiBase').addEventListener('change',()=>{apiBase=$('apiBase').value.trim().replace(/\/$/,'');localStorage.setItem(KEY,apiBase);$('sideBase').textContent=apiBase.replace(/^https?:\/\//,'');syncServerLinks();refreshStatus();toast('服务地址已更新')});
+async function checkHealth(){
+  const t0=performance.now();
+  try{await call('/flower/health');const cost=Math.round(performance.now()-t0);
+    $('healthDot').className='dot ok';$('healthText').textContent='服务正常 · '+cost+'ms';$('sideHealth').textContent='正常';
+    $('statHealth').textContent='ONLINE';$('sysHealthName').textContent='服务运行正常';$('sysHealthMeta').textContent='/flower/health · 响应 '+cost+'ms';
+  }catch(e){
+    $('healthDot').className='dot err';$('healthText').textContent='服务不可达';$('sideHealth').textContent='异常';
+    $('statHealth').textContent='OFFLINE';$('sysHealthName').textContent='服务不可达';$('sysHealthMeta').textContent=e.message;
+  }
+}
+function hcChip(k,v){return `<span class="hc-chip">${k}: <b>${v}</b></span>`}
+async function loadHealthComponents(){
+  const box=$('healthComponents');if(!box)return;
+  try{
+    // Actuator health 结构与业务 Result 不同（无 code 字段），用原生 fetch
+    const res=await fetch(apiBase+'/actuator/health');
+    const json=await res.json();
+    const comps=json.components||{};
+    const names=Object.keys(comps);
+    if(!names.length){box.innerHTML='<div class="desc">无健康指示灯数据</div>';return}
+    box.innerHTML=names.map(name=>{
+      const c=comps[name]||{};const st=(c.status||'UNKNOWN').toUpperCase();
+      const cls=st==='UP'?'up':(st==='DOWN'?'down':'warn');
+      const details=c.details||{};
+      const chips=Object.entries(details).map(([k,v])=>hcChip(k,typeof v==='object'?JSON.stringify(v):v)).join('');
+      return `<div class="hc-row"><span class="hc-dot ${cls}"></span><div class="hc-body">
+        <div class="hc-name"><span>${name}</span><span class="hc-status ${cls}">${st}</span></div>
+        ${chips?`<div class="hc-details">${chips}</div>`:''}</div></div>`;
+    }).join('')+`<div class="desc" style="margin-top:10px">总体状态：<b style="color:var(--${(json.status||'').toUpperCase()==='UP'?'ok':'warn'})">${json.status||'UNKNOWN'}</b></div>`;
+  }catch(e){box.innerHTML='<div class="desc error-text">健康端点不可用：'+e.message+'</div>'}
+}
+async function loadCache(){
+  try{const n=await call('/flower/cache/stats');$('statCache').textContent=n;$('sideCache').textContent=n;$('sysCache').textContent=n}
+  catch(e){$('statCache').textContent='--'}
+}
+async function clearCache(){try{await call('/flower/cache/clear',{method:'DELETE'});await loadCache();toast('缓存已清空')}catch(e){toast(e.message,'err')}}
+async function refreshStatus(){await Promise.all([checkHealth(),loadCache(),loadHealthComponents()])}
+$('healthBtn').addEventListener('click',async()=>{await Promise.all([checkHealth(),loadHealthComponents()]);toast('健康检查完成')});
+$('sysHealthBtn').addEventListener('click',async()=>{await Promise.all([checkHealth(),loadHealthComponents()]);toast('健康检查完成')});
+$('cacheBtn').addEventListener('click',loadCache);
+if($('hcRefreshBtn'))$('hcRefreshBtn').addEventListener('click',async()=>{await loadHealthComponents();toast('组件状态已刷新')});
+$('clearCacheBtn').addEventListener('click',clearCache);
+$('sysCacheBtn').addEventListener('click',loadCache);
+$('sysClearBtn').addEventListener('click',clearCache);
+function bindDrop(dropId,inputId,onFile){
+  const drop=$(dropId),input=$(inputId);
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change',()=>{if(input.files[0])onFile(input.files[0])});
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])onFile(e.dataTransfer.files[0])});
+}
+bindDrop('flowerDrop','flowerFile',file=>{
+  if(file.size>10*1024*1024){toast('图片不能超过 10MB','err');return}
+  flowerFile=file;$('flowerFileName').textContent=file.name+' · '+(file.size/1024).toFixed(1)+'KB';
+  const r=new FileReader();r.onload=e=>{$('flowerPreview').src=e.target.result;$('flowerPreview').hidden=false};r.readAsDataURL(file);
+});
+bindDrop('docDrop','docFile',file=>{docFile=file;$('docFileName').textContent=file.name+' · '+(file.size/1024).toFixed(1)+'KB'});
+function step(id){document.querySelectorAll('#flowerSteps .step').forEach(s=>s.classList.toggle('on',s.dataset.step===id))}
+async function recognizeUpload(){
+  if(!flowerFile){toast('请先选择图片','err');return}
+  const btn=$('flowerBtn');busy(btn,true);
+  const fd=new FormData();fd.append('file',flowerFile);
+  const q=$('flowerQuestion').value.trim();if(q)fd.append('question',q);
+  const t0=performance.now();
+  $('flowerResult').className='result-box loading';$('flowerResult').textContent='🔍 正在识别，请稍候…';
+  $('flowerCost').textContent='耗时：计时中…';$('flowerCacheTag').textContent='处理中';
+  step('upload');
+  try{
+    step('ai');
+    const json=await rawCall('/flower/upload',{method:'POST',body:fd});
+    step('cache');
+    $('flowerResult').className='result-box';$('flowerResult').textContent=json.data;
+    $('flowerCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms';
+    $('flowerCacheTag').textContent=json.message&&json.message!=='success'?json.message:'调用完成';
+    $('flowerRaw').textContent=JSON.stringify(json,null,2);
+    await loadCache();toast('识别完成');
+  }catch(e){
+    step('upload');
+    $('flowerResult').className='result-box error';
+    $('flowerResult').textContent='识别失败：'+e.message;
+    $('flowerCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms · 失败不重试';
+    $('flowerCacheTag').textContent='失败';$('flowerRaw').textContent=e.message;
+    toast(e.message,'err');
+  }finally{busy(btn,false,'开始识别')}
+}
+async function recognizePath(){
+  const path=$('pathInput').value.trim();if(!path){toast('请输入图片路径','err');return}
+  const btn=$('pathBtn');busy(btn,true);
+  const p=new URLSearchParams({path});const q=$('pathQuestion').value.trim();if(q)p.set('question',q);
+  const t0=performance.now();
+  $('pathResult').className='result-box loading';$('pathResult').textContent='🔍 正在识别，请稍候…';
+  try{
+    const json=await rawCall('/flower/recognize?'+p.toString());
+    $('pathResult').className='result-box';$('pathResult').textContent=json.data;
+    $('pathCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms';
+    $('pathRaw').textContent=JSON.stringify(json,null,2);toast('识别完成');
+  }catch(e){
+    $('pathResult').className='result-box error';$('pathResult').textContent='识别失败：'+e.message;
+    $('pathCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms';
+    $('pathRaw').textContent=e.message;toast(e.message,'err');
+  }finally{busy(btn,false,'识别这张图片')}
+}
+$('flowerBtn').addEventListener('click',recognizeUpload);
+
+/* ===== 通用拍照识别：花卉/动物/物品 + 30 个细化分支 ===== */
+async function loadRecCatalog(){
+  try{
+    recCatalog=await call('/recognition/catalog');
+    const dSel=$('recDomain');
+    dSel.innerHTML=recCatalog.map(d=>`<option value="${esc(d.key)}">${esc(d.label)}（${d.branches.length} 个分支）</option>`).join('');
+    fillRecBranches();
+  }catch(e){$('recDomain').innerHTML='<option value="">目录加载失败</option>';toast('识别目录加载失败：'+e.message,'err')}
+}
+function fillRecBranches(){
+  const d=recCatalog.find(x=>x.key===$('recDomain').value);
+  const bSel=$('recBranch');
+  bSel.innerHTML=d?d.branches.map(b=>`<option value="${esc(b.key)}" title="${esc(b.description)}">${esc(b.label)}</option>`).join(''):'';
+  const b=d&&(d.branches.find(x=>x.key===bSel.value)||d.branches[0]);
+  if(b)$('recQuestion').placeholder='例如：'+b.defaultQuestion;
+}
+if($('recDomain'))$('recDomain').addEventListener('change',fillRecBranches);
+bindDrop('recDrop','recFile',file=>{
+  if(file.size>10*1024*1024){toast('图片不能超过 10MB','err');return}
+  recFile=file;$('recFileName').textContent=file.name+' · '+(file.size/1024).toFixed(1)+'KB';
+  const r=new FileReader();r.onload=e=>{$('recPreview').src=e.target.result;$('recPreview').hidden=false};r.readAsDataURL(file);
+});
+function recValueText(v){
+  if(v===null||v===undefined)return '';
+  if(Array.isArray(v))return v.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join('；');
+  if(typeof v==='object')return JSON.stringify(v);
+  return String(v);
+}
+async function recognizeGeneral(){
+  if(!recFile){toast('请先选择图片','err');return}
+  const domain=$('recDomain').value, branch=$('recBranch').value;
+  if(!domain||!branch){toast('请选择识别领域和分支','err');return}
+  const btn=$('recBtn');busy(btn,true);
+  const fd=new FormData();fd.append('file',recFile);
+  const q=$('recQuestion').value.trim();if(q)fd.append('question',q);
+  const t0=performance.now();
+  $('recResult').className='result-box loading';$('recResult').textContent='🔍 正在识别，请稍候…';
+  $('recCost').textContent='耗时：计时中…';$('recCacheTag').textContent='处理中';
+  try{
+    const json=await rawCall('/recognition/'+encodeURIComponent(domain)+'/'+encodeURIComponent(branch),{method:'POST',body:fd});
+    const d=json.data||{};
+    $('recResult').className='result-box';
+    const head=`<div style="margin-bottom:10px"><span class="badge">${esc(d.domainLabel||'')} · ${esc(d.branchLabel||'')}</span> <span class="badge">${d.cached?'缓存命中':'模型识别'}</span></div>`;
+    if(d.data&&Object.keys(d.data).length){
+      const rows=Object.entries(d.data).map(([k,v])=>`<div style="margin-bottom:8px"><b>${esc(k)}</b>：${esc(recValueText(v))}</div>`).join('');
+      $('recResult').innerHTML=head+`<div style="border-top:1px solid var(--line);padding-top:10px">${rows}</div>`;
+    }else{
+      $('recResult').innerHTML=head+esc(d.answer||'');
+    }
+    $('recCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms · 服务端 '+(d.elapsedMs??'-')+'ms';
+    $('recCacheTag').textContent=d.cached?'缓存命中':'调用完成';
+    $('recRaw').textContent=JSON.stringify(json,null,2);
+    await loadCache();toast('识别完成');
+  }catch(e){
+    $('recResult').className='result-box error';$('recResult').textContent='识别失败：'+e.message;
+    $('recCost').textContent='耗时：'+Math.round(performance.now()-t0)+'ms';
+    $('recCacheTag').textContent='失败';$('recRaw').textContent=e.message;toast(e.message,'err');
+  }finally{busy(btn,false,'开始识别')}
+}
+if($('recBtn'))$('recBtn').addEventListener('click',recognizeGeneral);
+$('pathBtn').addEventListener('click',recognizePath);
+function mode(){return document.querySelector('input[name="ragMode"]:checked').value}
+const EP={basic:'/rag/ask',advanced:'/rag/advanced/ask',stream:'/rag/advanced/ask/stream',v2:'/rag/v2/ask'};
+function updateEndpoint(){const e=$('ragEndpoint');e.innerHTML=`<span class="method">POST</span> ${EP[mode()]}`}
+document.querySelectorAll('input[name="ragMode"]').forEach(r=>r.addEventListener('change',updateEndpoint));
+function updateBadge(){$('historyBadge').textContent=Math.floor(chatHistory.length/2)+' 轮历史'}
+function appendMsg(role,html){
+  const div=document.createElement('div');div.className='msg '+role;
+  const id='m'+Date.now()+Math.random().toString(36).slice(2,6);
+  div.innerHTML=`<div class="ava">${role==='user'?'ME':'AI'}</div><div class="bubble" id="bubble-${id}">${html}</div>`;
+  $('chatBox').appendChild(div);$('chatBox').scrollTop=$('chatBox').scrollHeight;return id;
+}
+function renderRefs(id,refs){
+  const bubble=$('bubble-'+id);if(!bubble||!refs.length)return;
+  const wrap=document.createElement('div');wrap.className='refs';
+  wrap.innerHTML=`<div class="ref-toggle">📎 参考了 ${refs.length} 处资料（点击展开）</div><div class="ref-list">`+
+    refs.map(r=>`<div class="ref-item"><div class="ref-file">${esc(r.filename||'未知文档')}${r.page?' · 第'+esc(r.page)+'页':''}${r.source?' · '+esc(r.source):''}${r.relevance!==undefined?' · 相关度 '+esc(String(r.relevance)):''}</div><div class="ref-content">${esc((r.content||'').slice(0,400))}</div></div>`).join('')+`</div>`;
+  bubble.appendChild(wrap);
+  wrap.querySelector('.ref-toggle').addEventListener('click',()=>wrap.querySelector('.ref-list').classList.toggle('open'));
+}
+function renderRag2Trace(id,d){
+  const bubble=$('bubble-'+id);if(!bubble)return;
+  const wrap=document.createElement('div');wrap.className='refs';wrap.style.marginTop='10px';
+  const stages=(d.stages||[]).map(s=>`<span class="badge">${esc(s.stage)} ${esc(String(s.ms))}ms</span>`).join(' ');
+  const traces=(d.retrievalTraces||[]).map(t=>
+    `<div style="margin:8px 0"><b style="font-size:12px">检索角度：${esc(t.query)}</b>`+
+    (t.chunks||[]).map(c=>`<div class="ref-item"><div class="ref-file">${esc(c.filename||'')}${c.page?' · 第'+esc(c.page)+'页':''} · ${esc(c.source||'')} · 相关度 ${esc(String(c.relevance))}</div><div class="ref-content">${esc((c.content||'').slice(0,300))}</div></div>`).join('')+`</div>`).join('');
+  const flags=`<div style="font-size:12px;color:var(--muted-foreground)">`+
+    `父子切片:${d.parentChildEnabled?'开':'关'} · Query改写:${d.queryRewriteEnabled?'开':'关'} · 总耗时:${esc(String(d.elapsedMs))}ms</div>`;
+  wrap.innerHTML=`<div class="ref-toggle">🔍 查看检索轨迹（混合检索 / 各路召回 / 引用溯源）</div>`+
+    `<div class="ref-list">${flags}<div style="margin:8px 0">${stages}</div>${traces}</div>`;
+  bubble.appendChild(wrap);
+  wrap.querySelector('.ref-toggle').addEventListener('click',()=>wrap.querySelector('.ref-list').classList.toggle('open'));
+}
+async function streamAsk(question,organ,bubble){
+  const url=new URL(apiBase+EP.stream);url.searchParams.set('question',question);
+  if(organ)url.searchParams.set('organId',organ);
+  const res=await fetch(url.toString(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatHistory)});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const reader=res.body.getReader(),decoder=new TextDecoder('utf-8');
+  let buffer='',answer='',refs=[];
+  while(true){
+    const {done,value}=await reader.read();if(done)break;
+    buffer+=decoder.decode(value,{stream:true});let i;
+    while((i=buffer.indexOf('\n'))>=0){
+      const line=buffer.slice(0,i).replace(/\r$/,'');buffer=buffer.slice(i+1);
+      if(!line.startsWith('data:'))continue;
+      const s=line.slice(5).trim();if(!s)continue;
+      try{const d=JSON.parse(s);
+        if(d.references&&d.references.length)refs=d.references;
+        if(d.text){answer+=d.text;bubble.innerHTML=md(answer);$('chatBox').scrollTop=$('chatBox').scrollHeight}
+      }catch(e){}
+    }
+  }
+  return{answer,refs};
+}
+async function sendQuestion(){
+  const input=$('ragInput'),question=input.value.trim();if(!question)return;
+  const organ=$('ragOrgan').value.trim(),m=mode();
+  input.value='';const btn=$('ragSendBtn');btn.disabled=true;
+  appendMsg('user',esc(question).replace(/\n/g,'<br>'));
+  const id=appendMsg('ai','<span class="typing">● ● ●</span>');
+  const bubble=$('bubble-'+id);
+  try{
+    let answer='',refs=[];
+    let v2data=null;
+    if(m==='v2'){
+      const p=new URLSearchParams({question});if(organ)p.set('organId',organ);
+      const json=await rawCall(EP.v2+'?'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatHistory)});
+      v2data=json.data||{};answer=v2data.answer||'';refs=v2data.references||[];
+    }
+    else if(m==='stream'){const r=await streamAsk(question,organ,bubble);answer=r.answer;refs=r.refs}
+    else if(m==='advanced'){
+      const p=new URLSearchParams({question});if(organ)p.set('organId',organ);
+      const json=await rawCall(EP.advanced+'?'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatHistory)});
+      answer=json.data?.answer||'';refs=json.data?.references||[];
+    }else{
+      const p=new URLSearchParams({question});if(organ)p.set('organId',organ);
+      const json=await rawCall(EP.basic+'?'+p,{method:'POST'});
+      answer=typeof json.data==='string'?json.data:(json.data?.answer||'');
+    }
+    bubble.innerHTML=answer?md(answer):'<span class="muted">模型未返回内容</span>';
+    if(m==='v2'&&v2data){renderRefs(id,refs);renderRag2Trace(id,v2data)}
+    else renderRefs(id,refs);
+    chatHistory.push({role:'user',content:question},{role:'assistant',content:answer});
+    if(chatHistory.length>MAX_HISTORY*2)chatHistory=chatHistory.slice(chatHistory.length-MAX_HISTORY*2);
+    updateBadge();
+  }catch(e){bubble.innerHTML='<span class="error-text">请求失败：'+esc(e.message)+'</span>';toast(e.message,'err')}
+  finally{btn.disabled=false;input.focus()}
+}
+$('ragSendBtn').addEventListener('click',sendQuestion);
+$('ragInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendQuestion()}});
+$('clearChatBtn').addEventListener('click',()=>{chatHistory=[];updateBadge();$('chatBox').innerHTML='<div class="msg ai"><div class="ava">AI</div><div class="bubble">对话记忆已清空，请问有什么可以帮你？</div></div>';toast('已清空对话记忆')});
+
+/* ===== AI Agent 工具调用 ===== */
+let agentHistory=[];
+function agentBadge(){$('agentBadge').textContent=Math.floor(agentHistory.length/2)+' 轮历史'}
+function appendAgentMsg(role,html){
+  const div=document.createElement('div');div.className='msg '+role;
+  const id='am'+Date.now()+Math.random().toString(36).slice(2,6);
+  div.innerHTML=`<div class="ava">${role==='user'?'ME':'AI'}</div><div class="bubble" id="bubble-${id}">${html}</div>`;
+  $('agentChat').appendChild(div);$('agentChat').scrollTop=$('agentChat').scrollHeight;return id;
+}
+function renderToolTraces(id,traces){
+  const bubble=$('bubble-'+id);if(!bubble||!traces||!traces.length)return;
+  const wrap=document.createElement('div');wrap.className='agent-tools';
+  wrap.innerHTML=`<div class="agent-tag">⚙ 调用了 ${traces.length} 个工具</div>`+
+    traces.map((t,i)=>`<details class="agent-tool" ${i===0?'open':''}>
+      <summary><span class="ticon">▸</span><span class="tname">${esc(t.tool||'tool')}</span><span class="tcost">${(t.costMs||0)}ms</span></summary>
+      <div class="tbody">
+        <div class="trow"><b>入参</b><pre>${esc(t.arguments||'（无）')}</pre></div>
+        <div class="trow"><b>返回</b><pre>${esc(t.result||'（空）')}</pre></div>
+      </div></details>`).join('');
+  bubble.appendChild(wrap);
+  $('agentChat').scrollTop=$('agentChat').scrollHeight;
+}
+async function sendAgent(){
+  const input=$('agentInput'),question=input.value.trim();if(!question)return;
+  input.value='';const btn=$('agentSendBtn');btn.disabled=true;
+  appendAgentMsg('user',esc(question).replace(/\n/g,'<br>'));
+  const id=appendAgentMsg('ai','<span class="typing">● ● ●</span>');
+  const bubble=$('bubble-'+id);
+  try{
+    const sid=$('agentSession').value.trim();
+    const payload={question,history:sid?[]:agentHistory};
+    if(sid)payload.sessionId=sid;
+    const json=await rawCall('/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const answer=json.data?.answer||'',traces=json.data?.toolCalls||[];
+    bubble.innerHTML=answer?md(answer):'<span class="muted">Agent 未返回内容</span>';
+    renderToolTraces(id,traces);
+    agentHistory.push({role:'user',content:question},{role:'assistant',content:answer});
+    if(agentHistory.length>MAX_HISTORY*2)agentHistory=agentHistory.slice(agentHistory.length-MAX_HISTORY*2);
+    agentBadge();
+  }catch(e){bubble.innerHTML='<span class="error-text">请求失败：'+esc(e.message)+'</span>';toast(e.message,'err')}
+  finally{btn.disabled=false;input.focus()}
+}
+$('agentSendBtn').addEventListener('click',sendAgent);
+$('agentLoadSessionBtn').addEventListener('click',async()=>{
+  const sid=$('agentSession').value.trim();
+  if(!sid){toast('请先填写会话 ID','err');return}
+  try{
+    const r=await call('/agent/sessions/history?sessionId='+encodeURIComponent(sid));
+    const msgs=r.messages||[];
+    $('agentChat').innerHTML='<div class="msg ai"><div class="ava">AI</div><div class="bubble">已加载会话 '+esc(sid)+'，共 '+msgs.length+' 条消息。</div></div>'
+      +msgs.map(m=>'<div class="msg '+(m.role==='user'?'user':'ai')+'"><div class="ava">'+(m.role==='user'?'我':'AI')+'</div><div class="bubble">'+esc(m.content).replace(/\n/g,'<br>')+'</div></div>').join('');
+    agentHistory=[];agentBadge();toast('会话已加载');
+  }catch(e){toast('加载失败：'+e.message,'err')}
+});
+$('agentInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAgent()}});
+$('agentClearBtn').addEventListener('click',()=>{agentHistory=[];agentBadge();$('agentChat').innerHTML='<div class="msg ai"><div class="ava">AI</div><div class="bubble">会话已清空。我可以调用工具帮你识花、查知识库、看系统状态，请问需要什么？</div></div>';toast('已清空 Agent 会话')});
+
+async function uploadDoc(){
+  if(!docFile){toast('请先选择文档','err');return}
+  const organ=$('docOrgan').value.trim();if(!organ){toast('请填写机构 ID','err');return}
+  const btn=$('docUploadBtn');busy(btn,true);$('docStatus').textContent='正在解析并入库…';
+  const fd=new FormData();fd.append('file',docFile);fd.append('organId',organ);
+  const cat=$('docCategory')?$('docCategory').value.trim():'';if(cat)fd.append('category',cat);
+  try{const n=await call('/rag/advanced/ingest',{method:'POST',body:fd});$('docStatus').textContent='入库成功，共切分 '+n+' 个片段';toast('文档入库成功')}
+  catch(e){$('docStatus').textContent='入库失败：'+e.message;toast(e.message,'err')}
+  finally{busy(btn,false,'上传并入库')}
+}
+async function deleteDocs(){
+  const organ=$('delOrgan').value.trim();if(!organ){toast('请填写机构 ID','err');return}
+  if(!confirm('确定删除机构 '+organ+' 下的全部知识库文档吗？此操作不可撤销。'))return;
+  try{const msg=await call('/rag/advanced/documents?organId='+encodeURIComponent(organ),{method:'DELETE'});$('delStatus').textContent=msg;toast('文档已删除')}
+  catch(e){$('delStatus').textContent='删除失败：'+e.message;toast(e.message,'err')}
+}
+$('docUploadBtn').addEventListener('click',uploadDoc);
+$('docDeleteBtn').addEventListener('click',deleteDocs);
+/* ===== RAG 2.0 父子切片入库 ===== */
+let rag2File=null;
+bindDrop('rag2Drop','rag2File',()=>{const f=$('rag2File').files[0];rag2File=f;$('rag2FileName').textContent=f?f.name:'尚未选择文件'});
+$('rag2IngestBtn').addEventListener('click',async()=>{
+  if(!rag2File){toast('请先选择文档','err');return}
+  const organ=$('rag2Organ').value.trim();if(!organ){toast('请填写机构 ID','err');return}
+  const btn=$('rag2IngestBtn');busy(btn,true);$('rag2DocStatus').textContent='正在父子切片并入库…';
+  const fd=new FormData();fd.append('file',rag2File);fd.append('organId',organ);
+  const cat=$('rag2Category')?$('rag2Category').value.trim():'';if(cat)fd.append('category',cat);
+  try{const n=await call('/rag/v2/ingest',{method:'POST',body:fd});$('rag2DocStatus').textContent='入库成功，父+子切片共 '+n+' 个';toast('父子切片入库成功')}
+  catch(e){$('rag2DocStatus').textContent='入库失败：'+e.message;toast(e.message,'err')}
+  finally{busy(btn,false,'父子切片入库')}
+});
+$('rag2ReindexBtn').addEventListener('click',async()=>{
+  const organ=$('rag2Organ').value.trim();
+  const btn=$('rag2ReindexBtn');busy(btn,true);
+  try{const n=await call('/rag/v2/reindex'+(organ?'?organId='+encodeURIComponent(organ):''),{method:'POST'});$('rag2DocStatus').textContent='BM25 索引已重建，'+n+' 篇文档';toast('索引重建完成')}
+  catch(e){toast(e.message,'err')}
+  finally{busy(btn,false,'重建 BM25 索引')}
+});
+/* ===== 工程化面板 ===== */
+let lastTraceId='-';
+// 拦截所有 fetch 响应，自动回填最近一次 traceId（含成功与失败）
+const _origFetch=window.fetch.bind(window);
+const TOKEN_KEY='pimode_auth_token';
+window.fetch=async function(...args){
+  // 自动注入登录态：登录后本页所有请求都带上 Bearer Token，无需逐个接口改代码
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(token){
+    const opts=args[1]?{...args[1]}:{};
+    const headers=new Headers(opts.headers||{});
+    if(!headers.has('Authorization'))headers.set('Authorization','Bearer '+token);
+    args[1]={...opts,headers};
+  }
+  const res=await _origFetch(...args);
+  const tid=res.headers&&res.headers.get('X-Trace-Id');
+  if(tid){lastTraceId=tid;const el=$('engTrace');if(el)el.value=tid}
+  return res;
+};
+async function refreshUsage(){
+  try{
+    const u=await call('/usage/today');
+    $('engRequests').textContent=u.totalRequests;
+    $('engBudget').textContent='预算 '+u.budgetRequests+' 次';
+    $('engTokens').textContent=u.estimatedTokens.toLocaleString();
+    const pct=u.usagePercent||0;
+    $('engPercent').textContent=pct+'%';
+    const bar=$('engProgressBar');bar.style.width=Math.min(100,pct)+'%';
+    const color=u.exceeded?'var(--danger,#ef4444)':(u.warning?'var(--warn,#f59e0b)':'var(--a1)');
+    bar.style.background=color;
+    $('engWarnBadge').textContent=u.warning?(u.exceeded?'已超限':'已达 70%'):'应用侧估算';
+    $('engExceed').textContent=u.exceeded?'已超预算（默认仍放行）':'未超限';
+    $('engExceed').style.color=u.exceeded?'var(--danger,#ef4444)':'';
+  }catch(e){toast('额度数据加载失败：'+e.message,'err')}
+}
+async function refreshCacheStats(){
+  try{
+    const s=await call('/cache/stats');
+    const rate=s.answerHitRate||0;
+    $('engHitRate').textContent=Math.round(rate*100)+'%';
+    $('engCacheSize').textContent='答案缓存 '+(s.answerCacheSize||0)+' 条 · 图片 '+(s.imageCacheSize||0)+' 条';
+  }catch(e){/* 静默 */}
+}
+async function refreshMetrics(){
+  try{
+    const names=['flower.cache.entries','flower.circuit.open','flower.failures.consecutive','ai.usage.requests.today','ai.usage.percent.today','ai.usage.failures.today'];
+    const results=await Promise.all(names.map(async n=>{
+      try{const r=await call('/actuator/metrics/'+n);return [n,(r.measurements&&r.measurements[0]?.value)||0,r.description||'']}
+      catch(e){return [n,'--','未采集（可能尚无调用）']}
+    }));
+    $('engMetrics').innerHTML='<table><thead><tr><th>指标</th><th>当前值</th><th>说明</th></tr></thead><tbody>'+
+      results.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(String(r[1]))}</td><td>${esc(r[2])}</td></tr>`).join('')+'</tbody></table>';
+  }catch(e){$('engMetrics').innerHTML='<div class="desc">指标加载失败：'+esc(e.message)+'</div>'}
+}
+function refreshApiDocs(){
+  // Swagger UI 已内嵌在页面中，此处仅在 iframe 被移除时兜底重建
+  const box=$('engApiDocs');
+  if(box&&!box.querySelector('iframe')){
+    const src=apiBase.replace(/\/$/,'')+'/swagger-ui/index.html';
+    box.innerHTML='<iframe id="engSwaggerFrame" src="'+src+'" title="Swagger UI" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>';
+  }
+}
+async function triggerTracedHealth(){
+  try{await call('/flower/health');toast('健康检查完成，traceId 已回填到输入框')}
+  catch(e){toast('健康检查失败：'+e.message,'err')}
+}
+$('engUsageBtn').addEventListener('click',refreshUsage);
+$('engResetBtn').addEventListener('click',async()=>{try{await call('/usage/reset',{method:'DELETE'});toast('今日统计已重置');refreshUsage()}catch(e){toast(e.message,'err')}});
+$('engHealthBtn').addEventListener('click',triggerTracedHealth);
+$('engMetricsBtn').addEventListener('click',refreshMetrics);
+
+// ==================== 多模态 ====================
+function bindDrop(dropId,inputId,onChange){
+  const drop=$(dropId),input=$(inputId);if(!drop||!input)return;
+  drop.addEventListener('click',()=>input.click());
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#818cf8'});
+  drop.addEventListener('dragleave',()=>{drop.style.borderColor=''});
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='';input.files=e.dataTransfer.files;onChange()});
+  input.addEventListener('change',onChange);
+}
+bindDrop('mmRagDrop','mmRagFile',()=>{const f=$('mmRagFile').files[0];$('mmRagFileName').textContent=f?f.name:'尚未选择文件'});
+bindDrop('mmChatDrop','mmChatFiles',()=>{const fs=$('mmChatFiles').files;$('mmChatFileNames').textContent=fs.length?Array.from(fs).map(f=>f.name).join('、'):'尚未选择文件'});
+bindDrop('mmOcrDrop','mmOcrFile',()=>{const f=$('mmOcrFile').files[0];$('mmOcrFileName').textContent=f?f.name:'尚未选择文件'});
+
+function stageHtml(stages){
+  if(!stages||!stages.length)return '';
+  return '<div class="flow-steps">'+stages.map(s=>`<span class="step">${esc(s.stage||'步骤')}: ${esc(String(s.ms??0))}ms</span>`).join('')+'</div>';
+}
+function speak(text,btn){
+  if(!('speechSynthesis' in window)){toast('当前浏览器不支持语音朗读','err');return}
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(String(text||''));u.lang='zh-CN';u.rate=1;
+  if(btn){btn.textContent='🔊 朗读中…';u.onend=u.onerror=()=>{btn.textContent='🔊 朗读结果'}}
+  window.speechSynthesis.speak(u);
+}
+function voiceInput(textareaId,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('当前浏览器不支持语音输入，请用 Chrome 或 Edge','err');return}
+  const r=new SR();r.lang='zh-CN';r.interimResults=false;r.maxAlternatives=1;
+  btn.textContent='🎙️ 请说话…';
+  r.onresult=e=>{const t=e.results[0][0].transcript;const el=$(textareaId);el.value=(el.value?el.value+' ':'')+t;toast('已录入语音')};
+  r.onerror=e=>toast('语音识别失败：'+e.error,'err');
+  r.onend=()=>{btn.textContent='🎤 语音输入问题'};
+  r.start();
+}
+$('flowerVoiceBtn').addEventListener('click',()=>voiceInput('flowerQuestion',$('flowerVoiceBtn')));
+$('flowerSpeakBtn').addEventListener('click',()=>speak($('flowerResult').textContent,$('flowerSpeakBtn')));
+$('mmRagSpeak').addEventListener('click',()=>speak($('mmRagResult').textContent,$('mmRagSpeak')));
+$('mmChatSpeak').addEventListener('click',()=>speak($('mmChatResult').textContent,$('mmChatSpeak')));
+
+async function mmRag(){
+  const f=$('mmRagFile').files[0];if(!f){toast('请先选择图片','err');return}
+  const fd=new FormData();fd.append('file',f);
+  const organ=$('mmRagOrgan').value.trim(),extra=$('mmRagExtra').value.trim();
+  if(organ)fd.append('organId',organ);if(extra)fd.append('question',extra);
+  busy($('mmRagBtn'),true);$('mmRagResult').className='result-box loading';$('mmRagResult').textContent='🔍 识别中并检索知识库…';
+  try{
+    const d=await call('/multimodal/flower-rag',{method:'POST',body:fd});
+    $('mmRagResult').className='result-box';$('mmRagResult').innerHTML=md(d.combinedAnswer||'');
+    $('mmRagMeta').textContent=`总耗时：${d.totalMs}ms · 识花 ${d.recognizeMs}ms · RAG ${d.ragMs}ms`;
+    const hit=$('mmRagHit');hit.textContent=d.knowledgeHit?'知识库命中':'知识库未命中';hit.className='badge '+(d.knowledgeHit?'ok':'');
+    $('mmRagStages').innerHTML=stageHtml([{stage:'① 识花',ms:d.recognizeMs},{stage:'② 知识库检索',ms:d.ragMs}]);
+    $('mmRagRaw').textContent=JSON.stringify(d,null,2);toast('联动完成');
+  }catch(e){$('mmRagResult').className='result-box error';$('mmRagResult').textContent='联动失败：'+e.message;toast(e.message,'err')}
+  finally{busy($('mmRagBtn'),false,'🌸 识别并查询知识库')}
+}
+$('mmRagBtn').addEventListener('click',mmRag);
+
+async function mmChat(){
+  const files=Array.from($('mmChatFiles').files);if(!files.length){toast('请先选择图片','err');return}
+  const scene=$('mmScene').value,q=$('mmQuestion').value.trim();
+  const fd=new FormData();files.forEach(f=>fd.append('files',f));fd.append('scene',scene);if(q)fd.append('question',q);
+  const endpoint=files.length>1?'/multimodal/diagnose':'/multimodal/image-chat';
+  busy($('mmChatBtn'),true);$('mmChatResult').className='result-box loading';$('mmChatResult').textContent='🖼️ 视觉模型分析中…';
+  try{
+    const d=await call(endpoint,{method:'POST',body:fd});
+    $('mmChatResult').className='result-box';$('mmChatResult').innerHTML=md(d.answer||'');
+    $('mmChatMeta').textContent=`耗时：${d.elapsedMs}ms · ${d.imageCount} 张图片 · 模型 ${d.model||'--'}`;
+    $('mmChatScene').textContent=d.sceneLabel||scene;
+    $('mmChatRaw').textContent=JSON.stringify(d,null,2);toast('分析完成');
+  }catch(e){$('mmChatResult').className='result-box error';$('mmChatResult').textContent='分析失败：'+e.message;toast(e.message,'err')}
+  finally{busy($('mmChatBtn'),false,'🖼️ 开始分析')}
+}
+$('mmChatBtn').addEventListener('click',mmChat);
+
+async function mmOcr(){
+  const f=$('mmOcrFile').files[0];if(!f){toast('请先选择扫描件 PDF','err');return}
+  const organ=$('mmOcrOrgan').value.trim();if(!organ){toast('请填写机构 ID','err');return}
+  const fd=new FormData();fd.append('file',f);fd.append('organId',organ);
+  busy($('mmOcrBtn'),true);toast('扫描件 OCR 处理中，可能需要十几秒…');
+  try{
+    const n=await call('/rag/advanced/ingest',{method:'POST',body:fd});
+    toast('OCR 入库成功，共 '+n+' 个片段');$('mmOcrFileName').textContent=f.name+'（已入库 '+n+' 片段）';
+  }catch(e){toast('OCR 入库失败：'+e.message,'err')}
+  finally{busy($('mmOcrBtn'),false,'📄 OCR 识别并入库')}
+}
+$('mmOcrBtn').addEventListener('click',mmOcr);
+
+async function loadScenes(){
+  try{
+    const list=await call('/multimodal/scenes');
+    $('mmScenes').innerHTML=(list||[]).map(s=>`<div style="margin-bottom:10px"><b>${esc(s.label)}</b> <span class="badge">${esc(s.key)}</span><div class="desc" style="margin-top:4px">${esc(s.systemPrompt)}</div></div>`).join('');
+  }catch(e){$('mmScenes').innerHTML='<div class="desc">场景模板加载失败：'+esc(e.message)+'</div>'}
+}
+$('mmLoadScenes').addEventListener('click',loadScenes);
+
+/* ===== 登录鉴权面板 ===== */
+function authToken(){return localStorage.getItem(TOKEN_KEY)||''}
+function renderAuthStatus(s){
+  const enforced=!!s.enabled;
+  const badge=$('authModeBadge');
+  badge.textContent=enforced?'强制鉴权 ENFORCED':'默认放行 PERMISSIVE';
+  badge.className='mode-badge '+(enforced?'enforced':'permissive');
+  $('authModeHint').textContent=enforced?'白名单外接口需 Bearer Token':'所有接口均放行，登录仅用于展示当前用户';
+  $('authUsername').textContent=s.authenticated?(s.username||'已登录'):'未登录';
+  $('authDot').className='dot '+(s.authenticated?'ok':'');
+  $('authLabel').textContent=s.authenticated?('已登录 · '+s.username):(enforced?'需要登录':'默认放行');
+  const token=authToken();
+  $('authToken').textContent=token?(token.length>100?token.slice(0,100)+'…（共 '+token.length+' 字符）':token):'尚未登录';
+}
+async function loadAuthStatus(){
+  try{const s=await call('/api/auth/status');renderAuthStatus(s);return s}
+  catch(e){$('authResult').textContent='状态读取失败：'+e.message;toast('鉴权状态读取失败','err');return null}
+}
+async function doLogin(){
+  const btn=$('authLoginBtn');busy(btn,true);
+  const username=$('authUser').value.trim();const password=$('authPass').value;
+  try{
+    const r=await rawCall('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    localStorage.setItem(TOKEN_KEY,r.data.token);
+    $('authResult').textContent='登录成功：Token 已自动注入全部请求，有效期 '+r.data.expiresIn+' 秒';
+    await loadAuthStatus();
+    toast('登录成功');
+  }catch(e){$('authResult').textContent='登录失败：'+e.message;toast(e.message,'err')}
+  finally{busy(btn,false,'登录并签发 Token')}
+}
+async function doLogout(){
+  try{await rawCall('/api/auth/logout',{method:'POST'})}catch(e){}
+  localStorage.removeItem(TOKEN_KEY);
+  $('authResult').textContent='已退出登录：Token 立即失效，后续请求按服务端模式处理';
+  await loadAuthStatus();
+  toast('已退出登录');
+}
+async function copyToken(){
+  const token=authToken();
+  if(!token){toast('尚无 Token，请先登录','err');return}
+  try{await navigator.clipboard.writeText(token);toast('Token 已复制')}catch(e){toast('复制失败，请手动选择文本','err')}
+}
+$('authPill').addEventListener('click',()=>navigate('auth'));
+$('authStatusBtn').addEventListener('click',loadAuthStatus);
+$('authLoginBtn').addEventListener('click',doLogin);
+$('authLogoutBtn').addEventListener('click',doLogout);
+$('authCopyBtn').addEventListener('click',copyToken);
+
+/* ===== 产品化：主题切换 / 用量洞察 / 百科卡片 ===== */
+const THEME_KEY='pimode_console_theme';
+function applyTheme(theme){
+  document.body.classList.toggle('light',theme==='light');
+  const btn=$('themeBtn');if(btn)btn.textContent=theme==='light'?'切换深色':'切换浅色';
+  localStorage.setItem(THEME_KEY,theme);
+}
+applyTheme(localStorage.getItem(THEME_KEY)||'light');
+$('themeBtn').addEventListener('click',()=>applyTheme(document.body.classList.contains('light')?'dark':'light'));
+
+function usageBar(label,value,max,color){
+  const pct=max>0?Math.min(100,Math.round(value/max*100)):0;
+  return '<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px"><span>'+esc(label)+'</span><b>'+value+'</b></div>'
+    +'<div style="height:10px;border-radius:6px;background:rgba(127,127,127,.16);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+color+';border-radius:6px"></div></div></div>';
+}
+async function refreshProduct(){
+  try{
+    const u=await call('/usage/today');
+    $('prRequests').textContent=u.totalRequests;
+    $('prBudget').textContent='预算 '+u.budgetRequests+' 次';
+    $('prTokens').textContent=(u.estimatedTokens||0).toLocaleString();
+    const byType=u.byType||{};
+    const max=Math.max(1,...Object.values(byType));
+    const colors={'VISION':'var(--a1)','CHAT':'var(--a2)','EMBEDDING':'var(--warn)','RERANK':'var(--ok)'};
+    const html=Object.entries(byType).map(([k,v])=>usageBar(k,v,max,colors[k]||'var(--a1)')).join('');
+    $('prUsageBars').innerHTML=html||'<div class="desc">今日暂无调用记录</div>';
+  }catch(e){$('prUsageBars').innerHTML='<div class="desc">用量加载失败：'+esc(e.message)+'</div>'}
+  try{
+    const r=await call('/agent/sessions');
+    const sessions=r.sessions||[];
+    $('prSessions').textContent=r.count||0;
+    $('prSessionsHint').textContent=sessions.length?'点击会话可在 Agent 页继续':'暂无会话';
+    $('prSessionList').innerHTML=sessions.length?sessions.map(s=>
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)">'
+      +'<div><b>'+esc(s.sessionId)+'</b><div class="desc" style="margin-top:3px">'+esc(String(s.lastMessage||'').slice(0,40))+'</div></div>'
+      +'<span class="badge">'+s.turns+' 轮</span></div>').join(''):'<div class="desc">暂无服务端会话</div>';
+  }catch(e){$('prSessionList').innerHTML='<div class="desc">会话加载失败：'+esc(e.message)+'</div>'}
+}
+async function loadSpeechStatus(){
+  try{const s=await call('/profile/speech/status');$('prSpeechInfo').textContent=s.browserAsr+' / '+s.browserTts+'（'+s.note+'）'}
+  catch(e){toast('语音状态读取失败','err')}
+}
+async function genProfile(){
+  const name=$('prProfileName').value.trim();
+  if(!name){toast('请输入花名','err');return}
+  const btn=$('prProfileBtn');busy(btn,true);
+  try{
+    const p=await call('/profile/flower?name='+encodeURIComponent(name));
+    $('prProfileResult').innerHTML='<div class="card" style="background:rgba(127,127,127,.06)"><h4>'+esc(p.name||name)+'</h4>'
+      +'<div class="desc" style="margin-top:8px">'+esc(p.summary||'')+'</div>'
+      +'<div class="meta-row" style="margin-top:10px;flex-wrap:wrap;gap:8px">'
+      +'<span>科属：'+esc(p.family||'-')+'</span><span>毒性：'+esc(p.toxicity||'-')+'</span>'
+      +'<span>难度：'+esc(p.difficulty||'-')+'</span><span>花期：'+esc(p.bloomSeason||'-')+'</span></div>'
+      +'<div class="desc" style="margin-top:10px">'+(p.careTips||[]).map(t=>'· '+esc(t)).join('<br>')+'</div></div>';
+    toast('百科卡片生成成功');
+  }catch(e){$('prProfileResult').innerHTML='<div class="desc">生成失败：'+esc(e.message)+'</div>';toast(e.message,'err')}
+  finally{busy(btn,false,'生成百科卡片')}
+}
+$('prRefreshBtn').addEventListener('click',refreshProduct);
+$('prSessionsBtn').addEventListener('click',refreshProduct);
+$('prSpeechBtn').addEventListener('click',loadSpeechStatus);
+$('prProfileBtn').addEventListener('click',genProfile);
+
+/* ===== 反馈与评测 ===== */
+function fmtPct(v){return (Math.round((v||0)*1000)/10)+'%'}
+async function loadQuality(){await Promise.all([loadFeedback(),loadLatestEval()])}
+async function loadFeedback(){
+  try{
+    const s=await call('/feedback/stats');
+    $('qTotal').textContent=s.total||0;
+    $('qUpRate').textContent=Math.round((s.upRate||0)*100)+'%';
+    $('qUpDown').textContent='好评 '+(s.up||0)+' / 差评 '+(s.down||0);
+    const byMode=s.byMode||{};
+    const modeChips=Object.entries(byMode).map(([k,v])=>'<span class="badge">'+esc(k)+'：有用 '+v.up+' / 不太准 '+v.down+'</span>').join(' ');
+    const list=await call('/feedback/list?limit=30')||[];
+    $('qFeedbackList').innerHTML=(modeChips?'<div class="meta-row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">'+modeChips+'</div>':'')+
+      (list.length?list.map(f=>{
+        const good=f.rating==='up';
+        return '<div style="padding:10px 0;border-bottom:1px solid var(--line)">'+
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge" style="color:'+(good?'var(--ok)':'var(--err)')+'">'+(good?'有用':'不太准')+'</span>'+
+          '<span class="badge">'+esc(f.mode||'unknown')+'</span><span style="font-size:11px;color:var(--muted)">'+new Date(f.createdAt).toLocaleString()+'</span></div>'+
+          '<div style="margin-top:6px;font-size:13px"><b>问：</b>'+esc(f.question||'')+'</div>'+
+          (f.reason?'<div class="desc" style="margin-top:4px">原因：'+esc(f.reason)+'</div>':'')+
+          '<div class="desc" style="margin-top:4px;white-space:pre-wrap">'+esc((f.answer||'').slice(0,180))+((f.answer||'').length>180?'…':'')+'</div></div>';
+      }).join(''):'<div class="desc">还没有反馈。去工作台给回答点个“有用 / 不太准”试试。</div>');
+  }catch(e){$('qFeedbackList').innerHTML='<div class="desc">反馈加载失败：'+esc(e.message)+'</div>'}
+}
+function renderEvalReport(r){
+  if(!r){$('qEvalReport').innerHTML='<div class="desc">暂无评测报告</div>';$('qHitRate').textContent='--';$('qEvalMeta').textContent='尚未运行';$('qLatency').textContent='--';$('qFaith').textContent='忠实度 --';return}
+  $('qHitRate').textContent=fmtPct(r.retrievalHitRate);
+  $('qEvalMeta').textContent=(r.mode||'rag2')+' · 成功 '+r.succeeded+'/'+r.total+' · '+new Date(r.createdAt).toLocaleString();
+  $('qLatency').textContent=(r.avgLatencyMs||0)+'ms';
+  $('qFaith').textContent='忠实度 '+fmtPct(r.avgFaithfulness);
+  const cel=v=>v===null||v===undefined?'-':Math.round(v*100)+'%';
+  const rows=(r.cases||[]).map(c=>{
+    const hit=c.retrievalHit===null||c.retrievalHit===undefined?'-':(c.retrievalHit?'命中':'未命中');
+    return '<tr><td><b>'+esc(c.id)+'</b><div class="desc" style="margin-top:2px">'+esc(c.question)+'</div></td>'+
+      '<td>'+esc(hit)+'</td><td>'+cel(c.answerRelevance)+'</td><td>'+cel(c.faithfulnessProxy)+'</td><td>'+c.latencyMs+'ms</td>'+
+      '<td>'+(c.error?'<span style="color:var(--err)">'+esc(c.error)+'</span>':esc((c.answer||'').slice(0,120)))+'</td></tr>';
+  }).join('');
+  $('qEvalReport').innerHTML='<div class="meta-row" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">'+
+    '<span>检索命中率 '+fmtPct(r.retrievalHitRate)+'</span><span>答案相关性 '+fmtPct(r.avgAnswerRelevance)+'</span>'+
+    '<span>忠实度 '+fmtPct(r.avgFaithfulness)+'</span><span>平均耗时 '+r.avgLatencyMs+'ms</span></div>'+
+    '<table><thead><tr><th>题目</th><th>检索命中</th><th>相关性</th><th>忠实度</th><th>耗时</th><th>回答 / 错误</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+async function loadLatestEval(){
+  try{const r=await call('/eval/latest');renderEvalReport(r);if(!r)$('qEvalStatus').textContent='尚未运行评测'}
+  catch(e){$('qEvalReport').innerHTML='<div class="desc">评测报告加载失败：'+esc(e.message)+'</div>'}
+}
+async function runEval(){
+  const btn=$('qEvalRunBtn');busy(btn,true);
+  const mode=$('qEvalMode').value||'rag2';
+  const organ=$('qEvalOrgan').value.trim();
+  const limit=Math.max(1,Math.min(20,parseInt($('qEvalLimit').value||'3',10)||3));
+  $('qEvalStatus').textContent='正在运行评测，每题会调用一次模型，请稍候…';
+  try{
+    const body={mode,limit};if(organ)body.organId=organ;
+    const r=await call('/eval/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    renderEvalReport(r);
+    $('qEvalStatus').textContent='评测完成：成功 '+r.succeeded+'/'+r.total+'，命中率 '+fmtPct(r.retrievalHitRate)+'，平均耗时 '+r.avgLatencyMs+'ms';
+    toast('评测完成');
+  }catch(e){$('qEvalStatus').textContent='评测失败：'+e.message;toast(e.message,'err')}
+  finally{busy(btn,false,'开始评测')}
+}
+$('qFeedbackBtn').addEventListener('click',loadFeedback);
+$('qEvalRunBtn').addEventListener('click',runEval);
+$('qEvalLatestBtn').addEventListener('click',loadLatestEval);
+async function runEvalFromFeedback(){
+  const btn=$('qEvalFromFeedbackBtn');busy(btn,true);
+  try{
+    const cases=await call('/eval/candidates?limit=5')||[];
+    if(!cases.length){toast('暂无差评反馈可评测','err');return}
+    const mode=$('qEvalMode').value||'rag2';
+    const organ=$('qEvalOrgan').value.trim();
+    const body={mode,limit:Math.min(cases.length,3),cases};
+    if(organ)body.organId=organ;
+    $('qEvalStatus').textContent='正在用差评反馈生成评测题并运行，请稍候…';
+    const r=await call('/eval/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    renderEvalReport(r);
+    $('qEvalStatus').textContent='差评题评测完成：成功 '+r.succeeded+'/'+r.total;
+    toast('差评题评测完成');
+  }catch(e){$('qEvalStatus').textContent='评测失败：'+e.message;toast(e.message,'err')}
+  finally{busy(btn,false,'用差评题评测')}
+}
+$('qEvalFromFeedbackBtn').addEventListener('click',runEvalFromFeedback);
+
+// 进入工程化/多模态等页面时按需加载（先包装 navigate，再处理初始 hash）
+const _navigate=navigate;
+navigate=function(view){_navigate(view);if(view==='engineering'){refreshUsage();refreshCacheStats();refreshMetrics();refreshApiDocs()};if(view==='multimodal'){loadScenes()};if(view==='auth'){loadAuthStatus()};if(view==='product'){refreshProduct();loadSpeechStatus()};if(view==='recognition'&&!recCatalog.length){loadRecCatalog()};if(view==='quality'){loadQuality()}};
+navigate((location.hash||'#overview').replace('#',''));
+$('statEndpoints').textContent=ENDPOINTS.length;updateEndpoint();updateBadge();refreshStatus();loadAuthStatus();
+loadRecCatalog();
+</script>
+</body>
+</html>

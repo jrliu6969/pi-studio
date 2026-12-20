@@ -1,0 +1,24 @@
+# Build output
+target/
+
+# Runtime data & logs
+logs/
+data/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

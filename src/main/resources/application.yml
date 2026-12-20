@@ -1,0 +1,279 @@
+# ============================================================
+# 多供应商模型路由：改 app.ai-provider 一个值即可切换，无需改代码
+#   dashscope —— 阿里云百炼（qwen 系列，默认）
+#   openai    —— OpenAI 兼容端点（DeepSeek / Kimi / OpenAI 等）
+#   ollama    —— 本地私有模型（离线可用）
+# 各供应商的连接参数仍在下方 spring.ai.* 对应命名空间配置。
+# ============================================================
+app:
+  ai-provider: ${AI_PROVIDER:dashscope}
+  chat-model: ${AI_CHAT_MODEL:qwen-plus}
+  vision-model: ${AI_VISION_MODEL:qwen3-vl-plus}
+  embedding-model: ${AI_EMBEDDING_MODEL:text-embedding-v3}
+  # 向量维度兜底：dimensions() 探测失败（如 Key 未配置）时用它建 Qdrant 集合
+  # text-embedding-v3=1024，text-embedding-3-small=1536，换模型需同步调整
+  embedding-dimensions: ${EMBEDDING_DIMENSIONS:1024}
+  rerank-enabled: ${AI_RERANK_ENABLED:true}
+  # 存储层：兼容 MySQL 与本地内存
+  # type=auto：配置了 MYSQL_PASSWORD 且 MySQL 可用时用 MySQL，否则临时降级本地内存（启动 WARN 提醒）
+  # type=mysql：优先 MySQL（fallback-to-memory=false 时连接失败直接启动失败）
+  # type=memory：始终本地内存（仅开发体验，重启数据丢失）
+  # 密码只能通过环境变量 MYSQL_PASSWORD 注入，禁止写入配置文件或代码
+  store:
+    type: ${STORE_TYPE:auto}
+    fallback-to-memory: ${STORE_FALLBACK_MEMORY:true}
+    host: ${MYSQL_HOST:localhost}
+    port: ${MYSQL_PORT:3306}
+    database: ${MYSQL_DATABASE:pi_studio}
+    username: ${MYSQL_USERNAME:pi_studio}
+    password: ${MYSQL_PASSWORD:}
+    max-pool-size: ${MYSQL_MAX_POOL_SIZE:10}
+  # AI 调用专用线程池（避免阻塞 I/O 占满 ForkJoinPool.commonPool）
+  ai-executor:
+    core-size: ${AI_EXECUTOR_CORE:4}
+    max-size: ${AI_EXECUTOR_MAX:16}
+    queue-capacity: ${AI_EXECUTOR_QUEUE:100}
+  # 异步入库专用线程池（解析 / OCR / embedding 不阻塞 HTTP 请求）
+  ingest-executor:
+    core-size: ${INGEST_EXECUTOR_CORE:1}
+    max-size: ${INGEST_EXECUTOR_MAX:2}
+    queue-capacity: ${INGEST_EXECUTOR_QUEUE:20}
+  # 深度思考（任务流基础版）：不执行系统命令，拆解问题 + 检索 + 自我检查
+  deep-think:
+    max-plan-steps: ${DEEP_THINK_MAX_STEPS:4}
+    max-evidence: ${DEEP_THINK_MAX_EVIDENCE:6}
+    max-revision-rounds: ${DEEP_THINK_MAX_REVISION_ROUNDS:1}
+  # 可选本地代码工具（不依赖 Docker；默认关闭，开启前请确认运行环境可信）
+  code-tool:
+    enabled: ${CODE_TOOL_ENABLED:false}
+    python-command: ${CODE_TOOL_PYTHON:python}
+    timeout-seconds: ${CODE_TOOL_TIMEOUT:10}
+    max-output-chars: ${CODE_TOOL_MAX_OUTPUT:4000}
+  # 可选本地 Shell 命令工具（不依赖 Docker；默认关闭，开启前请确认运行环境可信）
+  # shell: auto 时 Windows 用 cmd /c、类 Unix 用 sh -c；可填 bash / sh / cmd / powershell 覆盖
+  shell-tool:
+    enabled: ${SHELL_TOOL_ENABLED:false}
+    shell: ${SHELL_TOOL_SHELL:auto}
+    timeout-seconds: ${SHELL_TOOL_TIMEOUT:10}
+    max-output-chars: ${SHELL_TOOL_MAX_OUTPUT:4000}
+    max-command-chars: ${SHELL_TOOL_MAX_COMMAND:2000}
+  # 登录鉴权：默认关闭（所有接口放行，行为与引入安全框架前一致）
+  # 设 SECURITY_ENABLED=true 开启强制鉴权：白名单外接口需 Authorization: Bearer <token>
+  security:
+    enabled: ${SECURITY_ENABLED:false}
+    user: ${SECURITY_USER:admin}
+    password: ${SECURITY_PASSWORD:admin123}  # 生产环境务必通过环境变量覆盖
+    jwt-secret: ${SECURITY_JWT_SECRET:pi-studio-dev-secret-change-me-please-32bytes-min}
+    token-expiration-hours: ${SECURITY_TOKEN_HOURS:12}
+    # 允许跨域来源模式（逗号分隔）；留空时默认仅 localhost / 127.0.0.1
+    allowed-origins: ${SECURITY_ALLOWED_ORIGINS:}
+    # 严格模式：开启鉴权时禁止默认密码/开发 JWT 密钥，否则启动失败
+    strict: ${SECURITY_STRICT:false}
+  rate-limit:
+    # 是否信任 X-Forwarded-For 等代理头；默认 false，防止伪造 IP 绕过限流
+    trust-proxy-headers: ${RATE_LIMIT_TRUST_PROXY:false}
+  # Agent（工具调用）：模型自主调用识花/知识库/系统状态等工具
+  agent:
+    enabled: ${AGENT_ENABLED:true}
+    temperature: ${AGENT_TEMPERATURE:0.3}
+    max-history-turns: ${AGENT_MAX_HISTORY_TURNS:10}
+  # 应用侧额度预算：按本应用发出的调用次数计数，达到 warn-percent 时提醒。
+  # 边界：读不到百炼账户真实余额，token 为估算值；请按自己的免费额度设置 daily-requests。
+  budget:
+    daily-requests: ${DAILY_BUDGET_REQUESTS:200}
+    daily-tokens: ${DAILY_BUDGET_TOKENS:100000}
+    warn-percent: ${BUDGET_WARN_PERCENT:70}
+    enforce: ${BUDGET_ENFORCE:false}
+  # RAG 答案缓存：相同问题+租户+近期历史在 TTL 内直接命中，省一次大模型调用
+  answer-cache:
+    ttl-minutes: ${ANSWER_CACHE_TTL_MINUTES:5}
+    max-entries: ${ANSWER_CACHE_MAX_ENTRIES:1000}
+  # 语义答案缓存：问法相近（中文词向量余弦相似度≥阈值）时复用答案，进一步省调用。
+  # 默认关闭——精确缓存零误判，语义缓存有近似风险；仅单轮无历史的问题启用。
+  semantic-cache:
+    enabled: ${SEMANTIC_CACHE_ENABLED:false}
+    threshold: ${SEMANTIC_CACHE_THRESHOLD:0.82}
+    ttl-minutes: ${SEMANTIC_CACHE_TTL_MINUTES:10}
+    max-entries: ${SEMANTIC_CACHE_MAX_ENTRIES:500}
+  # 多模态：通用视觉问答、多图诊断、扫描件 OCR
+  multimodal:
+    # 识花联动知识库时构造的追问模板，%s 处替换为识别出的花名
+    know-more-template: ${KNOW_MORE_TEMPLATE:%s这种植物如何养护？是否有毒？请结合知识库回答。}
+  # RAG 2.0：混合检索、Query 改写、父子切片、Rerank
+  rag2:
+    query-rewrite: ${RAG2_QUERY_REWRITE:false}  # 默认关，开启会多一次模型调用
+    parent-child: ${RAG2_PARENT_CHILD:true}     # 子切片命中后取父切片全文喂模型
+    rerank: ${RAG2_RERANK:true}                 # 仅 dashscope 生效，其他供应商自动降级
+    vector-topk: ${RAG2_VECTOR_TOPK:12}
+    bm25-topk: ${RAG2_BM25_TOPK:12}
+    fuse-topk: ${RAG2_FUSE_TOPK:8}
+    similarity-threshold: ${RAG2_SIM_THRESHOLD:0.35}
+    child-size: ${RAG2_CHILD_SIZE:300}
+    parent-size: ${RAG2_PARENT_SIZE:1200}
+    overlap: ${RAG2_OVERLAP:60}
+    reindex-timeout-seconds: ${RAG2_REINDEX_TIMEOUT:5}  # 索引重建硬超时，离线向量库快速返回
+  vision:
+    temperature: ${VISION_TEMPERATURE:0.1}
+    max-output-tokens: ${VISION_MAX_TOKENS:800}
+    ai-timeout-seconds: ${VISION_TIMEOUT_SECONDS:15}  # 多图/OCR 比识花慢，超时放宽
+    connect-timeout-seconds: ${VISION_CONNECT_TIMEOUT:5}   # 直连 DashScope 的连接超时
+    http-read-timeout-seconds: ${VISION_READ_TIMEOUT:30}   # 默认读超时（单次调用可覆盖为硬超时）
+    ocr-prompt: "你是一个OCR文字识别助手。请准确识别图片中的所有文字，保持原有排版与段落结构，只输出识别出的文字，不要添加任何解释。"
+    ocr-question: "请识别并输出图片中的所有文字。"
+    pdf-render-dpi: ${PDF_RENDER_DPI:130}  # 扫描件渲染 DPI，越高越清晰但 token 越多
+    ocr-max-pages: ${OCR_MAX_PAGES:10}     # 单次扫描件最多 OCR 的页数，防止爆量
+
+spring:
+  application:
+    name: pi-studio
+  # 本地 .env（可选）：从项目根目录启动时自动读取，环境变量优先级更高；密码只放本地 .env/环境变量
+  config:
+    import: optional:file:./.env[.properties]
+  # 优雅关闭时等待在途请求完成的最长时间
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  ai:
+    dashscope:
+      # 非空占位默认值：切到 openai/ollama 时无需再设 DashScope Key。
+      # 若当前供应商是 dashscope 但 Key 未设，调用时会返回清晰的 401 提示（而非启动崩溃）。
+      api-key: ${DASHSCOPE_API_KEY:sk-placeholder-not-configured}
+      # Rerank 由 starter 自动装配，默认 gte-rerank 已下线；显式切到已验证可用的 v2。
+      rerank:
+        options:
+          model: ${RAG2_RERANK_MODEL:gte-rerank-v2}
+      chat:
+        options:
+          model: qwen-plus
+          temperature: 0.5
+      embedding:
+        options:
+          model: ${AI_EMBEDDING_MODEL:text-embedding-v3}
+    # OpenAI 兼容端点：切到 openai 时填 api-key 与 base-url（如 DeepSeek: https://api.deepseek.com）
+    openai:
+      api-key: ${OPENAI_API_KEY:sk-placeholder}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        options:
+          model: text-embedding-3-small
+    # Ollama 本地模型：切到 ollama 时确保本机已拉取对应模型
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:qwen2.5}
+      embedding:
+        options:
+          model: nomic-embed-text
+    vectorstore:
+      qdrant:
+        # 连接参数外置，方便在不同环境切换；未设置时回退到原默认值
+        host: ${QDRANT_HOST:localhost}
+        port: ${QDRANT_PORT:6334}
+        collection-name: ${QDRANT_COLLECTION:pi_studio}
+        # 关键：关闭启动期强制探测。true 时 QdrantVectorStore.afterPropertiesSet() 会同步
+        # 调用 isCollectionExists()，一旦 Qdrant 不可达就会导致整个应用启动失败。
+        # 集合的创建交给 QdrantInitializer 在启动后异步完成，在线则建、离线仅告警。
+        initialize-schema: ${QDRANT_INITIALIZE_SCHEMA:false}
+        use-tls: false           # 如果没开 TLS，最好加上这个
+    retry:
+      # 关键修复：401/403/404/400/422 是"永久性"错误（密钥无效、模型无权限、参数错误），
+      # 重试一百次也不会成功。放进排除列表后会被标记为 NonTransientAiException，
+      # 第一次失败即抛出，不再进入重试循环——这是"接口慢 + 满屏 retry 日志"的根因。
+      exclude-on-http-codes: [400, 401, 403, 404, 422]
+      # 只让真正的服务端/限流错误进入重试
+      on-client-errors: false
+      max-attempts: 3          # 真正瞬时错误也最多 3 次（含首次），避免长尾等待
+      backoff:
+        initial-interval: 1000 # 1 秒起步（原来 5 秒，失败时用户要干等）
+        multiplier: 2.0        # 1s -> 2s -> 4s
+        max-interval: 4000     # 单次退避上限 4 秒，总等待 < 7 秒
+
+# 识花业务参数（原先硬编码在 FlowerServiceImpl，现在可配置）
+flower:
+  model: ${FLOWER_MODEL:qwen3-vl-plus}   # 视觉模型；无权限时可到百炼控制台开通或换其他视觉模型
+  # 是否允许 /flower/recognize?path= 直接读取服务端本地文件；默认关闭防任意文件读取
+  allow-local-path: ${FLOWER_ALLOW_LOCAL_PATH:false}
+  temperature: 0.1
+  max-output-tokens: 200
+  system-prompt: "你是花卉识别专家。请准确识别图片中的花卉品种。如果用户有具体问题，优先回答用户问题。无法识别时回答'未知花卉'。"
+  default-question: "这朵花是什么品种？只回复花的中文名称，不确定回复'未知'。"
+  image:
+    max-width: 512
+    max-height: 512
+    jpeg-quality: 0.7
+    enhance-contrast: false
+  cache-ttl-minutes: 10
+  cache-max-entries: ${FLOWER_CACHE_MAX_ENTRIES:1000}  # 识花图片缓存容量上限
+  ai-timeout-seconds: 8       # AI 调用硬超时，防止底层框架重试导致接口长尾等待
+
+# 通用拍照识别（/recognition/*）：领域与细化分支见 RecognitionCatalog
+recognition:
+  cache-ttl-minutes: ${RECOGNITION_CACHE_TTL_MINUTES:10}
+
+server:
+  port: 8080
+  # 优雅关闭：停止接收新请求，等待在途请求完成，避免部署时请求被硬切断
+  shutdown: graceful
+  tomcat:
+    max-http-form-post-size: 20MB  # 增加上传限制
+
+# Swagger UI / OpenAPI
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+
+# 可观测性：Actuator 运维端点
+management:
+  endpoints:
+    web:
+      exposure:
+        # 默认只暴露 health/info；需要 metrics、env 等时通过 ACTUATOR_EXPOSURE 环境变量覆盖
+        include: ${ACTUATOR_EXPOSURE:health,info,metrics}
+  endpoint:
+    health:
+      # 显示每个健康指示灯的明细，便于前端分组件展示
+      show-details: always
+      # 可选分组探针：liveness 只含 ping，readiness 含全部（K8s 探针语义）
+      group:
+        liveness:
+          include: ping,flower
+        readiness:
+          include: ping,flower,modelRouter,storage
+  health:
+    # Qdrant 离线不应把整个应用判为 DOWN：识花等非向量功能仍可用。
+    # 关闭其自动健康指示，改由 QdrantInitializer/自定义日志体现，避免监控误报。
+    qdrant:
+      enabled: false
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# 应用元信息，/actuator/info 返回，便于识别当前运行版本
+info:
+  app:
+    name: ${spring.application.name}
+    version: "1.0.0"
+    java: "21"
+    description: "PI Studio - 开源可自托管的中文 AI 问答与知识库工作台"
+
+logging:
+  level:
+    com.alibaba.cloud.ai: INFO
+    com.jrl: INFO
+  pattern:
+    # traceId 由 TraceIdFilter 写入 MDC；异步线程通过 TraceContext 显式传递
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-}] - %msg%n"

@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.jrl</groupId>
+    <artifactId>pi-studio</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+
+    <name>PI Studio</name>
+    <description>开源、可自托管的中文 AI 问答与知识库工作台（RAG 2.0 / 深度思考 / 拍照识别 / 多模型路由）</description>
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <!-- ========================================== -->
+    <!-- 1. Spring Boot 父工程配置                  -->
+    <!-- ========================================== -->
+    <!-- 负责统一管理 Spring Boot 体系下的所有依赖版本，并配置默认的打包插件 -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.5</version>
+        <relativePath/>
+    </parent>
+
+    <properties>
+        <!-- 目标 JDK 21（LTS）。项目未使用任何 22+ 专属语法，全部测试在 JDK 21 下通过 -->
+        <java.version>21</java.version>
+        <!-- Spring AI Alibaba 的版本，对应底层的 Spring AI 1.0.0 正式版 -->
+        <spring-ai-alibaba.version>1.0.0.2</spring-ai-alibaba.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <!-- ========================================== -->
+    <!-- 2. Spring AI 依赖版本管理 (BOM)            -->
+    <!-- ========================================== -->
+    <!-- 引入 Spring AI 官方 BOM，后续引入的 RAG、Qdrant 等组件均无需再手动写版本号，避免冲突 -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>1.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- ========================================== -->
+        <!-- 3. Web 基础组件                            -->
+        <!-- ========================================== -->
+        <!-- 提供 Spring MVC、内嵌 Tomcat、RESTful 接口支持、文件上传(MultipartFile)能力 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- ========================================== -->
+        <!-- 4. 阿里云千问大模型接入 (视觉 + 文本 + Embedding) -->
+        <!-- ========================================== -->
+        <!-- 对接百炼平台。既用于拍照识花（qwen-vl），也用于 RAG 问答的文本生成和向量化 -->
+        <dependency>
+            <groupId>com.alibaba.cloud.ai</groupId>
+            <artifactId>spring-ai-alibaba-starter-dashscope</artifactId>
+            <version>${spring-ai-alibaba.version}</version>
+        </dependency>
+        <!-- 多供应商路由：OpenAI 兼容协议（DeepSeek/Kimi/OpenAI 等任意兼容端点），版本由 spring-ai-bom 管理 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
+        </dependency>
+        <!-- 多供应商路由：Ollama 本地模型 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-ollama</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud.ai</groupId>
+            <artifactId>spring-ai-alibaba-starter-document-parser-apache-pdfbox</artifactId>
+            <version>${spring-ai-alibaba.version}</version>
+        </dependency>
+        <!-- ========================================== -->
+        <!-- 5. RAG (检索增强生成) 核心组件             -->
+        <!-- ========================================== -->
+        <!-- 提供开箱即用的 QuestionAnswerAdvisor，用于 RagQaServiceImpl（基础 RAG 问答） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-advisors-vector-store</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
+        <!-- ========================================== -->
+        <!-- 5.1 可观测性：Actuator 健康/指标端点        -->
+        <!-- ========================================== -->
+        <!-- 提供 /actuator/health、/actuator/info、/actuator/metrics 等运维端点 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- ========================================== -->
+        <!-- 5.2 安全：Spring Security 登录 / 鉴权          -->
+        <!-- ========================================== -->
+        <!-- 提供认证过滤链、BCrypt 密码加密与会话/无状态鉴权能力。
+             本项目默认 app.security.enabled=false（全部接口放行），
+             需要通过 SECURITY_ENABLED=true 显式开启后才强制鉴权。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- spring-security-test：MockMvc 的 @WithMockUser / SecurityMockMvcRequestPostProcessors，
+             仅测试期生效，用于验证“默认放行 / 开启后拦截”两种模式。 -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- 业务存储：MySQL（唯一持久化存储） -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+        </dependency>
+        <!-- 提供模块化的 RetrievalAugmentationAdvisor，用于 AdvancedRagServiceImpl（可精细控制检索和空上下文策略） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-rag</artifactId>
+        </dependency>
+
+        <!-- 提供 TikaDocumentReader，用于解析上传的 PDF、Word 等非结构化文档，提取纯文本 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-tika-document-reader</artifactId>
+        </dependency>
+
+        <!-- OpenAPI / Swagger UI：/swagger-ui.html 在线查看并调试全部接口 -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.8.5</version>
+        </dependency>
+
+        <!-- ========================================== -->
+        <!-- 6. 向量数据库 Qdrant 客户端                -->
+        <!-- ========================================== -->
+        <!-- Spring Boot 启动时会根据配置文件自动装配 VectorStore 实例，负责存储向量并执行相似度检索 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-vector-store-qdrant</artifactId>
+        </dependency>
+
+        <!-- ========================================== -->
+        <!-- 7. 测试框架                                -->
+        <!-- ========================================== -->
+        <!-- 包含 JUnit 5、Mockito 等，仅在测试编译和运行时生效 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <!-- ========================================== -->
+    <!-- 8. 仓库配置                                -->
+    <!-- ========================================== -->
+    <!-- 确保能拉取到 Spring 生态的相关依赖（如果公司有私服镜像，注意放行此仓库） -->
+    <repositories>
+        <repository>
+            <id>spring-milestones</id>
+            <name>Spring Milestones</name>
+            <url>https://repo.spring.io/milestone</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
+    <!-- ========================================== -->
+    <!-- 9. 构建插件配置                            -->
+    <!-- ========================================== -->
+    <build>
+        <!-- 前端静态页面：开发期直接映射 src/main/frontend，打包时复制到 classpath:/static/ -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>src/main/frontend</directory>
+                <targetPath>static</targetPath>
+            </resource>
+        </resources>
+        <plugins>
+            <!-- 提供 mvn spring-boot:run 命令，并能将项目打包为可执行的 fat jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- 默认测试跳过直连真实模型的集成测试，需显式启用 integration 分组 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>integration</excludedGroups>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,96 @@
+# ============================================================
+# PI Studio 一键部署：应用 + MySQL（业务存储）+ Qdrant（向量库）
+# 用法：
+#   1) cp .env.example .env，至少填写 DASHSCOPE_API_KEY 和 MYSQL_PASSWORD
+#   2) docker compose up -d --build
+#   3) 打开工作台：http://localhost:8080/
+# 连接参数与密码只从本地 .env 注入，仓库中不保存任何真实密码。
+# ============================================================
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: pimode-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-pi_studio}
+      MYSQL_USER: ${MYSQL_USERNAME:-pi_studio}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请复制 .env.example 为 .env 并设置 MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-root-me}
+    ports:
+      - "127.0.0.1:${MYSQL_EXPOSE_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    restart: unless-stopped
+
+  qdrant:
+    # 固定版本，避免 latest 漂移导致与 Java 客户端不兼容（见 docs/STARTUP.md）
+    image: qdrant/qdrant:v1.13.4
+    container_name: pimode-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"   # REST
+      - "127.0.0.1:6334:6334"   # gRPC（Spring AI 客户端用）
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pimode-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    environment:
+      # 模型供应商与密钥（从 .env 注入，未设置时回退到占位值）
+      AI_PROVIDER: ${AI_PROVIDER:-dashscope}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-sk-placeholder}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-qwen-plus}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-qwen3-vl-plus}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-text-embedding-v3}
+      # OpenAI 兼容 / Ollama（可选）
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
+      # 业务存储：容器内使用 mysql 服务名；已等待 MySQL 健康检查通过，默认强制持久化而不是静默降级
+      STORE_TYPE: ${STORE_TYPE:-mysql}
+      STORE_FALLBACK_MEMORY: ${STORE_FALLBACK_MEMORY:-false}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-pi_studio}
+      MYSQL_USERNAME: ${MYSQL_USERNAME:-pi_studio}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请复制 .env.example 为 .env 并设置 MYSQL_PASSWORD}
+      # 向量库：容器内用服务名访问
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: 6334
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-pi_studio}
+      # 额度预算与告警阈值
+      DAILY_BUDGET_REQUESTS: ${DAILY_BUDGET_REQUESTS:-200}
+      BUDGET_WARN_PERCENT: ${BUDGET_WARN_PERCENT:-70}
+      # 登录鉴权（公网部署请开启并修改默认值）
+      SECURITY_ENABLED: ${SECURITY_ENABLED:-false}
+      SECURITY_PASSWORD: ${SECURITY_PASSWORD:-admin123}
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET:-pi-studio-dev-secret-change-me-please-32bytes-min}
+      ACTUATOR_EXPOSURE: ${ACTUATOR_EXPOSURE:-health,info,metrics}
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    healthcheck:
+      # 基础镜像为 Ubuntu，自带 bash；用 /dev/tcp 探测 8080 端口，不依赖 curl/wget
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  qdrant_data:

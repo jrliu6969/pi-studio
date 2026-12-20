@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build and test (offline model calls excluded)
+        run: mvn -B -q clean test
+
+      - name: Package (skip tests, already run)
+        run: mvn -B -q -DskipTests package
+
+      - name: Verify Java 21 bytecode (major version 65)
+        run: |
+          javap -verbose -cp target/classes com.jrl.FlowApplication | grep "major version: 65"
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/

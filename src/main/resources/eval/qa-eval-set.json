@@ -1,0 +1,25 @@
+{
+  "note": "RAG 2.0 质量评估集：问题 + 期望命中的关键词（文档需包含该词才算命中）。全程 mock，不连模型。",
+  "cases": [
+    {"id": "q01", "question": "月季怎么养护", "expectKeyword": "月季"},
+    {"id": "q02", "question": "君子兰多久浇一次水", "expectKeyword": "君子兰"},
+    {"id": "q03", "question": "发财树有没有毒", "expectKeyword": "发财树"},
+    {"id": "q04", "question": "绿萝适合室内养吗", "expectKeyword": "绿萝"},
+    {"id": "q05", "question": "多肉植物的光照需求", "expectKeyword": "多肉"},
+    {"id": "q06", "question": "杜鹃花病害防治", "expectKeyword": "杜鹃"},
+    {"id": "q07", "question": "发财树的浇水频率", "expectKeyword": "浇水"},
+    {"id": "q08", "question": "君子兰的毒性说明", "expectKeyword": "有毒"},
+    {"id": "q09", "question": "玫瑰和月季有什么区别", "expectKeyword": "玫瑰"},
+    {"id": "q10", "question": "牡丹的花期在几月", "expectKeyword": "牡丹"},
+    {"id": "q11", "question": "兰花的施肥方法", "expectKeyword": "施肥"},
+    {"id": "q12", "question": "仙人掌需要多少水", "expectKeyword": "仙人掌"},
+    {"id": "q13", "question": "吊兰可以水培吗", "expectKeyword": "吊兰"},
+    {"id": "q14", "question": "荷花冬季如何保养", "expectKeyword": "荷花"},
+    {"id": "q15", "question": "菊花什么时候开花", "expectKeyword": "菊花"},
+    {"id": "q16", "question": "土壤酸碱度怎么调节", "expectKeyword": "土壤"},
+    {"id": "q17", "question": "病虫害防治用药建议", "expectKeyword": "农药"},
+    {"id": "q18", "question": "报销流程需要哪些材料", "expectKeyword": "报销"},
+    {"id": "q19", "question": "发票规范要求是什么", "expectKeyword": "发票"},
+    {"id": "q20", "question": "合同审批的期限", "expectKeyword": "合同"}
+  ]
+}

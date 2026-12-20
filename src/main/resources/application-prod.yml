@@ -1,0 +1,12 @@
+# 生产 / 公网启动配置：SPRING_PROFILES_ACTIVE=prod
+# 必须通过环境变量提供强密码与 JWT 密钥，否则 SECURITY_STRICT 会拒绝启动
+app:
+  security:
+    enabled: true
+    strict: true
+    allowed-origins: ${SECURITY_ALLOWED_ORIGINS:http://localhost:8080}
+  store:
+    type: mysql
+    fallback-to-memory: false
+flower:
+  allow-local-path: false

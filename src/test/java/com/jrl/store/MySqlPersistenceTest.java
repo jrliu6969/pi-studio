@@ -78,7 +78,8 @@ class MySqlPersistenceTest {
 
         store.delete("it_crud", "k1");
         assertFalse(store.get("it_crud", "k1").isPresent());
-        assertEquals(1, store.deleteNamespace("it_crud"));
+        // k1 已删除，此时命名空间内还剩 k2 与 counter 两个键
+        assertEquals(2, store.deleteNamespace("it_crud"));
         assertEquals(0L, store.count("it_crud"));
     }
 

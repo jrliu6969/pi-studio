@@ -21,7 +21,13 @@
 
 </div>
 
-![PI Studio 对话工作台](docs/images/workbench-home.png)
+<div align="center">
+
+![PI Studio 演示：提问 → 流式回答 → 展开引用（52 秒，示例数据）](docs/images/demo.gif)
+
+[下载高清 MP4](docs/images/demo.mp4)
+
+</div>
 
 > 不是又一个套壳聊天：把 PDF / Word / Markdown 放进知识库，它会**带着出处**回答；资料不够时会直说；**深度思考**会把“拆解问题 → 查资料 → 写初稿 → 自我检查 → 修订”的过程摊开给你看。
 
@@ -119,9 +125,7 @@ mvn spring-boot:run
 
 ## 效果预览
 
-> 以下 GIF 与带引用截图使用示例数据渲染，用于展示界面效果；配置自己的真实 Key 后输出以本地模型为准。
-
-![PI Studio 演示：提问 → 流式回答 → 展开引用（演示数据）](docs/images/demo.gif)
+> 首屏 52 秒录屏与下方截图使用示例数据渲染，展示真实交互流程（提问 → 流式回答 → 展开引用）；配置自己的真实 Key 后输出以本地模型为准。
 
 | 开发者控制台 | 反馈与评测 |
 |---|---|

@@ -20,11 +20,15 @@ Conversational · Streaming · Source citations · Category-scoped retrieval · 
 
 </div>
 
-![PI Studio chat workbench](docs/images/workbench-home.png)
+<div align="center">
 
-![PI Studio demo: ask → streaming answer → expand citations (sample data)](docs/images/demo.gif)
+![PI Studio demo: ask → streaming answer → expand citations (52s, sample data)](docs/images/demo.gif)
 
-> The demo GIF and cited-answer screenshots are rendered from sample data to show the UI; with your own API key the real model output applies.
+[Download HD MP4](docs/images/demo.mp4)
+
+</div>
+
+> The 52-second demo recording and cited-answer screenshots are rendered from sample data to show the real interaction flow; with your own API key the real model output applies.
 
 > More than a chat wrapper: drop PDF / Word / Markdown files into the knowledge base and get answers **with traceable citations**. It admits when the context is insufficient, and deep thinking shows its plan, retrieval, draft, self-check and revision steps.
 

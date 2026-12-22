@@ -25,7 +25,7 @@
 - [x] 查资料回答（带引用卡片，当前使用示例数据渲染，可用真实 Key 重新截图替换）
 - [ ] 深度思考（思考步骤时间线，需要真实 Key 截图）
 - [ ] 知识库资料弹窗（上传 + 分类）
-- [x] 30 秒/60 秒演示 GIF（`docs/images/demo.gif`，当前使用示例数据渲染，可替换为真实模型录制）
+- [x] 52 秒演示录屏（`docs/images/demo.gif` + 高清 `docs/images/demo.mp4`，真实前端交互 + 示例数据，可运行 `python scripts/record-demo.py` 重录）
 
 ## 仓库设置（GitHub）
 
